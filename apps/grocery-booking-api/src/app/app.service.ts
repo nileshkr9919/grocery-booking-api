@@ -22,7 +22,6 @@ export class AppService {
     data: any,
   ): Promise<T> {
     const client = this.getClient(service);
-    console.log('forwardRequest', service, pattern, data, client);
     try {
       const response = await firstValueFrom(client.send(pattern, data));
       return response;

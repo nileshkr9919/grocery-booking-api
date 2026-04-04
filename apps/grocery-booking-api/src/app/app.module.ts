@@ -2,10 +2,12 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthGuard } from './guards/auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { HealthModule } from './health/health.module';
 import configuration from '../config/configuration';
 import { ClientStrategyFactory } from '@grocery-booking-api/shared';
 import { AuthClientStrategy } from '@grocery-booking-api/shared';
@@ -20,6 +22,8 @@ import { InventoryClientStrategy } from '@grocery-booking-api/shared';
       isGlobal: true,
       load: [configuration],
     }),
+    ThrottlerModule.forRoot([{ttl: 60000, limit: 30}]),
+    HealthModule,
     ClientsModule.register([
       {
         name: 'AUTH_SERVICE',
@@ -68,7 +72,15 @@ import { InventoryClientStrategy } from '@grocery-booking-api/shared';
     AppService,
     {
       provide: APP_PIPE,
-      useClass: ValidationPipe,
+      useValue: new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_GUARD,

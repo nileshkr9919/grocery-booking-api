@@ -5,7 +5,7 @@
 
 import {NestFactory} from '@nestjs/core';
 import {Transport} from '@nestjs/microservices';
-import {AppModule} from './app/app.module';
+import {AppModule} from './app.module';
 import {Logger} from '@nestjs/common';
 
 async function bootstrap() {

@@ -5,11 +5,11 @@
 
 import {NestFactory} from '@nestjs/core';
 import {Transport} from '@nestjs/microservices';
-import {AppModule} from './app/app.module';
+import {InventoryModule} from './app/inventory/inventory.module';
 import {Logger} from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.createMicroservice(AppModule, {
+  const app = await NestFactory.createMicroservice(InventoryModule, {
     transport: Transport.REDIS,
     options: {
       host: process.env.REDIS_HOST || 'localhost',

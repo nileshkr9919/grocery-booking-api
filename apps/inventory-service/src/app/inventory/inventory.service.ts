@@ -1,6 +1,6 @@
 import {Injectable, Inject, NotFoundException} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
-import {Repository} from 'typeorm';
+import {Repository, MoreThan} from 'typeorm';
 import {
   GroceryItem,
   RedisService,
@@ -17,6 +17,10 @@ export class InventoryService {
     @Inject('INVENTORY_SERVICE') private readonly inventoryClient: ClientProxy,
     private readonly redisService: RedisService,
   ) {}
+
+  async getItems(): Promise<GroceryItem[]> {
+    return this.itemRepository.find({where: {quantity: MoreThan(0)}});
+  }
 
   async getItem(itemId: string): Promise<GroceryItem> {
     const item = await this.itemRepository.findOne({where: {id: itemId}});

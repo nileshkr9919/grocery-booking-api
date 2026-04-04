@@ -1,4 +1,4 @@
-import {Controller, Inject} from '@nestjs/common';
+import {Controller} from '@nestjs/common';
 import {MessagePattern, Payload} from '@nestjs/microservices';
 import {UserService} from './user.service';
 import {MessagePatterns} from '@grocery-booking-api/shared';
@@ -8,10 +8,7 @@ import {CreateUserDto} from '@grocery-booking-api/shared';
 @ApiTags('User')
 @Controller()
 export class UserController {
-  constructor(
-    @Inject('USER_SERVICE')
-    private readonly userService: UserService,
-  ) {}
+  constructor(private readonly userService: UserService) {}
 
   @ApiOperation({summary: 'Create a new user'})
   @ApiResponse({status: 201, description: 'User created successfully'})
@@ -20,11 +17,17 @@ export class UserController {
     return this.userService.create(createUserDto);
   }
 
-  @ApiOperation({summary: 'Get user by email'})
+  @ApiOperation({summary: 'Get user by email or id'})
   @ApiResponse({status: 200, description: 'Returns the requested user'})
   @MessagePattern(MessagePatterns.USER_GET)
-  async getUser(@Payload() id: string) {
-    return this.userService.findOne(id);
+  async getUser(@Payload() data: {email?: string; id?: string} | string) {
+    if (typeof data === 'string') {
+      return this.userService.findOne(data);
+    }
+    if (data.email) {
+      return this.userService.findByEmail(data.email);
+    }
+    return this.userService.findOne(data.id!);
   }
 
   @ApiOperation({summary: 'Get all users'})
@@ -53,8 +56,8 @@ export class UserController {
   @ApiOperation({summary: 'Get all orders for a user'})
   @ApiResponse({status: 200, description: 'Returns list of user orders'})
   @MessagePattern(MessagePatterns.USER_LIST_ORDERS)
-  async listUserOrders(@Payload() userId: string) {
-    return this.userService.getOrders(userId);
+  async listUserOrders(@Payload() data: {userId: string}) {
+    return this.userService.getOrders(data.userId);
   }
 
   @ApiOperation({summary: 'Get a specific order for a user'})

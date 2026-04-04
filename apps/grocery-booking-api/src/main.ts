@@ -1,13 +1,9 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
-
 import {NestFactory} from '@nestjs/core';
 import {ConfigService} from '@nestjs/config';
 import {AppModule} from './app/app.module';
 import {Logger} from '@nestjs/common';
 import {DocumentBuilder, SwaggerModule} from '@nestjs/swagger';
+import {HttpExceptionFilter} from './app/filters/http-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,6 +11,13 @@ async function bootstrap() {
 
   const globalPrefix = configService.get<string>('api.globalPrefix');
   app.setGlobalPrefix(globalPrefix);
+
+  app.enableCors({
+    origin: process.env.ALLOWED_ORIGINS?.split(',') ?? '*',
+    credentials: true,
+  });
+
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   // Swagger Documentation Setup
   const config = new DocumentBuilder()

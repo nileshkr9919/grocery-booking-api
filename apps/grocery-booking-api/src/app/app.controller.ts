@@ -1,4 +1,5 @@
 import {Controller, Post, Get, Put, Delete, Body, Param} from '@nestjs/common';
+import {SkipThrottle} from '@nestjs/throttler';
 import {AppService} from './app.service';
 import {
   Public,
@@ -21,7 +22,6 @@ export class AppController {
   @Public()
   @Post('auth/register')
   async register(@Body() createUserDto: CreateUserDto) {
-    console.log('register', createUserDto);
     return this.appService.forwardRequest(
       'auth',
       MessagePatterns.AUTH_REGISTER,
@@ -40,6 +40,7 @@ export class AppController {
   }
 
   // User endpoints (requires authentication)
+  @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Get('items/available')
   async getAvailableItems() {
@@ -50,6 +51,7 @@ export class AppController {
     );
   }
 
+  @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Post('orders')
   async createOrder(@Body() orderData: CreateOrderDto) {
@@ -60,19 +62,19 @@ export class AppController {
     );
   }
 
+  @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Get('orders/:userId')
   async getUserOrders(@Param('userId') userId: string) {
     return this.appService.forwardRequest(
       'order',
-      MessagePatterns.USER_LIST_ITEMS,
-      {
-        userId,
-      },
+      MessagePatterns.USER_LIST_ORDERS,
+      {userId},
     );
   }
 
   // Admin endpoints
+  @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Post('items')
   async createItem(@Body() itemData: CreateGroceryItemDto) {
@@ -83,6 +85,7 @@ export class AppController {
     );
   }
 
+  @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Put('items/:itemId')
   async updateItem(
@@ -99,6 +102,7 @@ export class AppController {
     );
   }
 
+  @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Delete('items/:itemId')
   async deleteItem(@Param('itemId') itemId: string) {
@@ -109,6 +113,7 @@ export class AppController {
     );
   }
 
+  @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Put('inventory/:itemId')
   async updateInventory(
@@ -119,12 +124,13 @@ export class AppController {
       'admin',
       MessagePatterns.ADMIN_UPDATE_INVENTORY,
       {
-        itemId,
-        ...inventoryData,
+        id: itemId,
+        quantity: inventoryData.quantity,
       },
     );
   }
 
+  @SkipThrottle()
   @Get()
   getData() {
     return {message: 'Hello API'};

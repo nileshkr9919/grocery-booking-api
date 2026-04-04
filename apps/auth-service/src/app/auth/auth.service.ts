@@ -3,11 +3,11 @@ import {JwtPayloadDto} from '@grocery-booking-api/shared';
 import {ClientProxy} from '@nestjs/microservices';
 import {JwtService} from '@nestjs/jwt';
 import {RedisService} from '@grocery-booking-api/shared';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import {MessagePatterns} from '@grocery-booking-api/shared';
 import {lastValueFrom} from 'rxjs';
 
-interface TokenValidationResponse {
+export interface TokenValidationResponse {
   userId: string;
   email: string;
   role: string;
@@ -17,7 +17,6 @@ interface TokenValidationResponse {
 @Injectable()
 export class AuthService {
   constructor(
-    @Inject('AUTH_SERVICE') private readonly authClient: ClientProxy,
     @Inject('USER_SERVICE') private readonly userClient: ClientProxy,
     private readonly jwtService: JwtService,
     private readonly redisService: RedisService,
@@ -63,12 +62,17 @@ export class AuthService {
     return {token};
   }
 
-  async validateToken(token: string): Promise<boolean> {
+  async validateToken(token: string): Promise<TokenValidationResponse> {
     try {
       const payload = this.jwtService.verify(token);
-      return !!payload;
+      return {
+        userId: payload.sub,
+        email: payload.email,
+        role: payload.role,
+        isValid: true,
+      };
     } catch (error) {
-      return false;
+      return {userId: '', email: '', role: '', isValid: false};
     }
   }
 

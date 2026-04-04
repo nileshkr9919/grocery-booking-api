@@ -7,4 +7,5 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/apps/grocery-booking-api',
+  testMatch: ['**/?(*.)+(spec|test|e2e-spec).[jt]s?(x)'],
 };

@@ -134,6 +134,14 @@ export class OrderService {
     return order;
   }
 
+  async getOrdersByUserId(userId: string): Promise<Order[]> {
+    return this.orderRepository.find({
+      where: {userId},
+      relations: ['items'],
+      order: {createdAt: 'DESC'},
+    });
+  }
+
   async getOrderSagaState(orderId: string): Promise<OrderSagaData | null> {
     return this.orderSaga.getOrderSagaState(orderId);
   }

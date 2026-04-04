@@ -9,7 +9,6 @@ export class AuthController {
 
   @MessagePattern(MessagePatterns.AUTH_REGISTER)
   async register(@Payload() data: {email: string; password: string}) {
-    console.log('register', data);
     return this.authService.register(data.email, data.password);
   }
 

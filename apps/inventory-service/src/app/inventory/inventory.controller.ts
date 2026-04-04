@@ -10,6 +10,17 @@ import {ApiOperation, ApiResponse, ApiTags} from '@nestjs/swagger';
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
+  @ApiOperation({summary: 'List all available grocery items'})
+  @ApiResponse({
+    status: 200,
+    description: 'Returns all items with stock > 0',
+    type: [GroceryItem],
+  })
+  @MessagePattern(MessagePatterns.USER_LIST_ITEMS)
+  async getAvailableItems(): Promise<GroceryItem[]> {
+    return this.inventoryService.getItems();
+  }
+
   @ApiOperation({summary: 'Check inventory availability'})
   @ApiResponse({
     status: 200,
