@@ -5,6 +5,7 @@ module.exports = {
   output: {
     path: join(__dirname, '../../dist/apps/grocery-booking-api'),
   },
+  externals: ['typeorm', 'ioredis', 'pg', 'pg-native'],
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',

@@ -1,33 +1,26 @@
 import {Module} from '@nestjs/common';
-import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
+import {LoggerModule} from 'nestjs-pino';
 import {JwtModule} from '@nestjs/jwt';
 import {AuthController} from './auth.controller';
 import {AuthService} from './auth.service';
-import {RedisModule, redisConfig, User} from '@grocery-booking-api/shared';
+import {RedisModule, redisConfig, pinoLoggerConfig} from '@grocery-booking-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 import {JwtStrategy} from './strategies/jwt.strategy';
 
 @Module({
   imports: [
+    LoggerModule.forRoot(pinoLoggerConfig),
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: (config: Record<string, unknown>) => {
+        const secret = config['JWT_SECRET'];
+        if (!secret || (secret as string).length < 32) {
+          throw new Error('JWT_SECRET is required and must be at least 32 characters');
+        }
+        return config;
+      },
     }),
-    TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        type: 'postgres',
-        host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
-        username: configService.get<string>('DB_USERNAME'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_NAME'),
-        autoLoadEntities: true,
-        synchronize: true,
-      }),
-      inject: [ConfigService],
-    }),
-    TypeOrmModule.forFeature([User]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -38,10 +31,6 @@ import {JwtStrategy} from './strategies/jwt.strategy';
     }),
     RedisModule,
     ClientsModule.register([
-      {
-        name: 'AUTH_SERVICE',
-        ...redisConfig,
-      },
       {
         name: 'USER_SERVICE',
         ...redisConfig,

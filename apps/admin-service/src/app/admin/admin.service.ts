@@ -4,16 +4,13 @@ import {Repository} from 'typeorm';
 import {GroceryItem} from '@grocery-booking-api/shared';
 import {ClientProxy} from '@nestjs/microservices';
 import {MessagePatterns} from '@grocery-booking-api/shared';
-import {RedisService} from '@grocery-booking-api/shared';
 
 @Injectable()
 export class AdminService {
   constructor(
     @InjectRepository(GroceryItem)
     private readonly itemRepository: Repository<GroceryItem>,
-    @Inject('ADMIN_SERVICE') private readonly adminClient: ClientProxy,
     @Inject('INVENTORY_SERVICE') private readonly inventoryClient: ClientProxy,
-    private readonly redisService: RedisService,
   ) {}
 
   async createItem(item: Partial<GroceryItem>): Promise<GroceryItem> {
@@ -21,16 +18,16 @@ export class AdminService {
     const savedItem = await this.itemRepository.save(newItem);
 
     // Notify inventory service about new item
-    await this.inventoryClient.emit(
-      MessagePatterns.ADMIN_UPDATE_INVENTORY,
-      savedItem,
-    );
+    this.inventoryClient.emit(MessagePatterns.ADMIN_UPDATE_INVENTORY, savedItem);
 
     return savedItem;
   }
 
-  async getItems(): Promise<GroceryItem[]> {
-    return this.itemRepository.find();
+  async getItems(page = 1, limit = 20): Promise<GroceryItem[]> {
+    return this.itemRepository.find({
+      skip: (page - 1) * limit,
+      take: limit,
+    });
   }
 
   async getItem(id: string): Promise<GroceryItem> {
@@ -50,10 +47,7 @@ export class AdminService {
     const updatedItem = await this.itemRepository.save(item);
 
     // Notify inventory service about item update
-    await this.inventoryClient.emit(
-      MessagePatterns.ADMIN_UPDATE_INVENTORY,
-      updatedItem,
-    );
+    this.inventoryClient.emit(MessagePatterns.ADMIN_UPDATE_INVENTORY, updatedItem);
 
     return updatedItem;
   }
@@ -63,10 +57,7 @@ export class AdminService {
     await this.itemRepository.remove(item);
 
     // Notify inventory service about item deletion
-    await this.inventoryClient.emit(MessagePatterns.ADMIN_UPDATE_INVENTORY, {
-      id,
-      deleted: true,
-    });
+    this.inventoryClient.emit(MessagePatterns.ADMIN_UPDATE_INVENTORY, {id, deleted: true});
   }
 
   async updateInventory(id: string, quantity: number): Promise<GroceryItem> {
@@ -75,10 +66,7 @@ export class AdminService {
     const updatedItem = await this.itemRepository.save(item);
 
     // Notify inventory service about quantity update
-    await this.inventoryClient.emit(
-      MessagePatterns.ADMIN_UPDATE_INVENTORY,
-      updatedItem,
-    );
+    this.inventoryClient.emit(MessagePatterns.ADMIN_UPDATE_INVENTORY, updatedItem);
 
     return updatedItem;
   }

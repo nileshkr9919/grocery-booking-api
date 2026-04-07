@@ -9,7 +9,6 @@ export class AuthController {
 
   @MessagePattern(MessagePatterns.AUTH_REGISTER)
   async register(@Payload() data: {email: string; password: string}) {
-    console.log('register', data);
     return this.authService.register(data.email, data.password);
   }
 
@@ -21,5 +20,10 @@ export class AuthController {
   @MessagePattern(MessagePatterns.AUTH_VALIDATE_TOKEN)
   async validateToken(@Payload() token: string) {
     return this.authService.validateToken(token);
+  }
+
+  @MessagePattern(MessagePatterns.AUTH_LOGOUT)
+  async logout(@Payload() token: string) {
+    return this.authService.logout(token);
   }
 }

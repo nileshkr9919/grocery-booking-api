@@ -1,18 +1,18 @@
 import {Module} from '@nestjs/common';
+import {LoggerModule} from 'nestjs-pino';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {UserController} from './user.controller';
 import {UserService} from './user.service';
 import {
   User,
-  Order,
   RedisModule,
-  redisConfig,
+  pinoLoggerConfig,
 } from '@grocery-booking-api/shared';
-import {ClientsModule} from '@nestjs/microservices';
 
 @Module({
   imports: [
+    LoggerModule.forRoot(pinoLoggerConfig),
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -26,21 +26,11 @@ import {ClientsModule} from '@nestjs/microservices';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
         entities: ['dist/libs/shared/src/lib/entities/**/*.entity{.ts,.js}'],
-        synchronize: true,
+        synchronize: configService.get<string>('NODE_ENV') !== 'production',
       }),
       inject: [ConfigService],
     }),
-    TypeOrmModule.forFeature([User, Order]),
-    ClientsModule.register([
-      {
-        name: 'USER_SERVICE',
-        ...redisConfig,
-      },
-      {
-        name: 'INVENTORY_SERVICE',
-        ...redisConfig,
-      },
-    ]),
+    TypeOrmModule.forFeature([User]),
     RedisModule,
   ],
   controllers: [UserController],

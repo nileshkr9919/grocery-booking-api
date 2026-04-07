@@ -126,7 +126,7 @@ export class UpdateInventoryDto {
   quantity!: number;
 }
 
-class InventoryItemDto {
+export class InventoryItemDto {
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'Grocery item ID',

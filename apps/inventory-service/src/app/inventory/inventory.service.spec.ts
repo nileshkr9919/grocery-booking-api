@@ -1,18 +1,16 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {getRepositoryToken} from '@nestjs/typeorm';
-import {Repository} from 'typeorm';
-import {InventoryService} from './inventory.service';
-import {GroceryItem, OrderItem} from '@grocery-booking-api/shared';
-import {ClientProxy} from '@nestjs/microservices';
-import {of} from 'rxjs';
 import {NotFoundException} from '@nestjs/common';
+import {of} from 'rxjs';
+import {InventoryService} from './inventory.service';
+import {GroceryItem, RedisService} from '@grocery-booking-api/shared';
 
 describe('InventoryService', () => {
   let service: InventoryService;
-  let groceryItemRepository: Repository<GroceryItem>;
-  let orderClient: ClientProxy;
+  let redisService: jest.Mocked<RedisService>;
+  let itemRepository: any;
 
-  const mockGroceryItem = {
+  const mockGroceryItem: GroceryItem = {
     id: '1',
     name: 'Test Item',
     description: 'Test Description',
@@ -24,8 +22,30 @@ describe('InventoryService', () => {
     updatedAt: new Date(),
   };
 
-  const mockOrderClient = {
+  // Transaction manager — delegates to txFindOne/txSave which tests can override
+  const txFindOne = jest.fn();
+  const txSave = jest.fn();
+
+  const mockItemRepository = {
+    find: jest.fn(),
+    findOne: jest.fn(),
+    save: jest.fn(),
+    manager: {
+      transaction: jest.fn().mockImplementation(async (cb: (mgr: any) => any) =>
+        cb({findOne: txFindOne, save: txSave}),
+      ),
+    },
+  };
+
+  const mockInventoryClient = {
     send: jest.fn(),
+    emit: jest.fn().mockReturnValue(of({})),
+  };
+
+  const mockRedisService = {
+    get: jest.fn().mockResolvedValue(null),
+    set: jest.fn().mockResolvedValue('OK'),
+    del: jest.fn().mockResolvedValue(1),
   };
 
   beforeEach(async () => {
@@ -34,26 +54,22 @@ describe('InventoryService', () => {
         InventoryService,
         {
           provide: getRepositoryToken(GroceryItem),
-          useValue: {
-            find: jest.fn(),
-            findOne: jest.fn(),
-            create: jest.fn(),
-            save: jest.fn(),
-            update: jest.fn(),
-          },
+          useValue: mockItemRepository,
         },
         {
-          provide: 'ORDER_SERVICE',
-          useValue: mockOrderClient,
+          provide: 'INVENTORY_SERVICE',
+          useValue: mockInventoryClient,
+        },
+        {
+          provide: RedisService,
+          useValue: mockRedisService,
         },
       ],
     }).compile();
 
     service = module.get<InventoryService>(InventoryService);
-    groceryItemRepository = module.get<Repository<GroceryItem>>(
-      getRepositoryToken(GroceryItem),
-    );
-    orderClient = module.get<ClientProxy>('ORDER_SERVICE');
+    redisService = module.get(RedisService);
+    itemRepository = module.get(getRepositoryToken(GroceryItem));
   });
 
   afterEach(() => {
@@ -65,203 +81,184 @@ describe('InventoryService', () => {
   });
 
   describe('getItems', () => {
-    it('should return all grocery items', async () => {
-      const mockItems = [mockGroceryItem];
-      jest.spyOn(groceryItemRepository, 'find').mockResolvedValue(mockItems);
+    it('should return all grocery items with quantity > 0', async () => {
+      itemRepository.find.mockResolvedValue([mockGroceryItem]);
 
       const result = await service.getItems();
 
-      expect(result).toEqual(mockItems);
-      expect(groceryItemRepository.find).toHaveBeenCalled();
+      expect(result).toEqual([mockGroceryItem]);
+      expect(itemRepository.find).toHaveBeenCalled();
     });
   });
 
   describe('getItem', () => {
-    it('should return a specific grocery item', async () => {
-      const itemId = '1';
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
+    it('should return a specific grocery item by id', async () => {
+      itemRepository.findOne.mockResolvedValue(mockGroceryItem);
 
-      const result = await service.getItem(itemId);
+      const result = await service.getItem('1');
 
       expect(result).toEqual(mockGroceryItem);
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: itemId},
-      });
+      expect(itemRepository.findOne).toHaveBeenCalledWith({where: {id: '1'}});
     });
 
     it('should throw NotFoundException when item is not found', async () => {
-      const itemId = '999';
-      jest.spyOn(groceryItemRepository, 'findOne').mockResolvedValue(null);
+      itemRepository.findOne.mockResolvedValue(null);
 
-      await expect(service.getItem(itemId)).rejects.toThrow(NotFoundException);
+      await expect(service.getItem('999')).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('checkInventory', () => {
-    it('should return true when all items are available', async () => {
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '1',
-          quantity: 2,
-          price: 10,
-        },
-      ];
+    it('should return available true and quantity when item exists in DB', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      itemRepository.findOne.mockResolvedValue(mockGroceryItem);
 
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
+      const result = await service.checkInventory('1');
 
-      const result = await service.checkInventory(items);
-
-      expect(result.available).toBe(true);
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
-      });
+      expect(result).toEqual({available: true, quantity: 100});
+      expect(itemRepository.findOne).toHaveBeenCalledWith({where: {id: '1'}});
     });
 
-    it('should return false when an item is not available', async () => {
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '1',
-          quantity: 200,
-          price: 10,
-        },
-      ];
+    it('should return available false when item quantity is 0', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      itemRepository.findOne.mockResolvedValue({...mockGroceryItem, quantity: 0});
 
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
-
-      const result = await service.checkInventory(items);
+      const result = await service.checkInventory('1');
 
       expect(result.available).toBe(false);
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
-      });
+      expect(result.quantity).toBe(0);
+    });
+
+    it('should return from cache when item is cached', async () => {
+      mockRedisService.get.mockResolvedValue(
+        JSON.stringify({...mockGroceryItem, quantity: 50}),
+      );
+
+      const result = await service.checkInventory('1');
+
+      expect(result).toEqual({available: true, quantity: 50});
+      expect(itemRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when item not found in DB or cache', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      itemRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.checkInventory('999')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
   describe('reserveInventory', () => {
-    it('should reserve inventory successfully', async () => {
-      const orderId = '1';
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '1',
-          quantity: 2,
-          price: 10,
-        },
-      ];
+    const items = [{itemId: '1', quantity: 2}];
 
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
-      jest.spyOn(groceryItemRepository, 'save').mockResolvedValue({
-        ...mockGroceryItem,
-        quantity: mockGroceryItem.quantity - items[0].quantity,
-      });
-
-      const result = await service.reserveInventory(orderId, items);
-
-      expect(result.success).toBe(true);
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
-      });
-      expect(groceryItemRepository.save).toHaveBeenCalledWith({
-        ...mockGroceryItem,
-        quantity: mockGroceryItem.quantity - items[0].quantity,
-      });
+    beforeEach(() => {
+      jest.clearAllMocks();
+      // Reset transaction mock to run the callback with txFindOne/txSave
+      mockItemRepository.manager.transaction.mockImplementation(
+        async (cb: (mgr: any) => any) => cb({findOne: txFindOne, save: txSave}),
+      );
     });
 
-    it('should handle insufficient inventory', async () => {
-      const orderId = '1';
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '1',
-          quantity: 200,
-          price: 10,
-        },
-      ];
+    it('should return true when reservation succeeds', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 100});
+      txSave.mockResolvedValue({...mockGroceryItem, quantity: 98});
 
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
+      const result = await service.reserveInventory('order-1', items);
 
-      const result = await service.reserveInventory(orderId, items);
+      expect(result).toBe(true);
+      expect(txSave).toHaveBeenCalled();
+    });
 
-      expect(result.success).toBe(false);
-      expect(result.message).toBe('Insufficient inventory');
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
-      });
-      expect(groceryItemRepository.save).not.toHaveBeenCalled();
+    it('should return false when stock is insufficient', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 1});
+
+      const result = await service.reserveInventory('order-1', [{itemId: '1', quantity: 200}]);
+
+      expect(result).toBe(false);
+      expect(txSave).not.toHaveBeenCalled();
+    });
+
+    it('should return true immediately when reservation already exists (idempotency)', async () => {
+      mockRedisService.get.mockResolvedValue('true');
+
+      const result = await service.reserveInventory('order-1', items);
+
+      expect(result).toBe(true);
+      expect(mockItemRepository.manager.transaction).not.toHaveBeenCalled();
+    });
+
+    it('should return false when partial items fail (second item has insufficient stock)', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      // First call: item-1 has 10 units — passes; second call: item-2 has 0 units — fails
+      txFindOne
+        .mockResolvedValueOnce({...mockGroceryItem, id: 'item-1', quantity: 10})
+        .mockResolvedValueOnce({...mockGroceryItem, id: 'item-2', quantity: 0});
+
+      const result = await service.reserveInventory('order-1', [
+        {itemId: 'item-1', quantity: 2},
+        {itemId: 'item-2', quantity: 5},
+      ]);
+
+      expect(result).toBe(false);
     });
   });
 
   describe('releaseInventory', () => {
-    it('should release inventory successfully', async () => {
-      const orderId = '1';
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '1',
-          quantity: 2,
-          price: 10,
-        },
-      ];
+    const items = [{itemId: '1', quantity: 2}];
 
-      jest
-        .spyOn(groceryItemRepository, 'findOne')
-        .mockResolvedValue(mockGroceryItem);
-      jest.spyOn(groceryItemRepository, 'save').mockResolvedValue({
-        ...mockGroceryItem,
-        quantity: mockGroceryItem.quantity + items[0].quantity,
-      });
-
-      const result = await service.releaseInventory(orderId, items);
-
-      expect(result.success).toBe(true);
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
-      });
-      expect(groceryItemRepository.save).toHaveBeenCalledWith({
-        ...mockGroceryItem,
-        quantity: mockGroceryItem.quantity + items[0].quantity,
-      });
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockItemRepository.manager.transaction.mockImplementation(
+        async (cb: (mgr: any) => any) => cb({findOne: txFindOne, save: txSave}),
+      );
     });
 
-    it('should handle item not found', async () => {
-      const orderId = '1';
-      const items: OrderItem[] = [
-        {
-          id: '1',
-          orderId: '1',
-          groceryItemId: '999',
-          quantity: 2,
-          price: 10,
-        },
-      ];
+    it('should release inventory when reservation exists', async () => {
+      mockRedisService.get.mockResolvedValue('true');
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 100});
+      txSave.mockResolvedValue({...mockGroceryItem, quantity: 102});
 
-      jest.spyOn(groceryItemRepository, 'findOne').mockResolvedValue(null);
+      await expect(
+        service.releaseInventory('order-1', items),
+      ).resolves.toBeUndefined();
+      expect(mockRedisService.del).toHaveBeenCalledWith('reservation:order-1');
+    });
 
-      const result = await service.releaseInventory(orderId, items);
+    it('should do nothing when no reservation exists', async () => {
+      mockRedisService.get.mockResolvedValue(null);
 
-      expect(result.success).toBe(false);
-      expect(result.message).toBe('Item not found');
-      expect(groceryItemRepository.findOne).toHaveBeenCalledWith({
-        where: {id: items[0].groceryItemId},
+      await expect(
+        service.releaseInventory('order-1', items),
+      ).resolves.toBeUndefined();
+      expect(mockItemRepository.manager.transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateInventoryLevel', () => {
+    it('should update item quantity and return updated item', async () => {
+      const updated = {...mockGroceryItem, quantity: 50};
+      itemRepository.findOne.mockResolvedValue(mockGroceryItem);
+      itemRepository.save.mockResolvedValue(updated);
+
+      const result = await service.updateInventoryLevel('1', 50);
+
+      expect(itemRepository.save).toHaveBeenCalledWith({
+        ...mockGroceryItem,
+        quantity: 50,
       });
-      expect(groceryItemRepository.save).not.toHaveBeenCalled();
+      expect(result.quantity).toBe(50);
+    });
+
+    it('should throw NotFoundException for unknown item', async () => {
+      itemRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.updateInventoryLevel('999', 50)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

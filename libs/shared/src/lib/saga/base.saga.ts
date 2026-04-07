@@ -1,4 +1,4 @@
-import {Injectable} from '@nestjs/common';
+import {Injectable, Logger} from '@nestjs/common';
 import {SagaDefinition, SagaStep} from '../interfaces/saga.interface';
 import {v4 as uuidv4} from 'uuid';
 import {RedisService} from '../redis/redis.service';
@@ -22,6 +22,8 @@ interface SagaState<TData> {
 
 @Injectable()
 export abstract class BaseSaga<TData> {
+  protected readonly logger = new Logger(this.constructor.name);
+
   protected constructor(
     protected readonly redisService: RedisService,
     protected readonly sagaName: string,
@@ -133,7 +135,7 @@ export abstract class BaseSaga<TData> {
         await this.storeEvent(compensationEvent);
       } catch (compensationError) {
         // Log compensation error but continue with other compensations
-        console.error(`Compensation failed for step ${i}:`, compensationError);
+        this.logger.error(`Compensation failed for step ${i}`, (compensationError as Error).stack);
       }
     }
   }

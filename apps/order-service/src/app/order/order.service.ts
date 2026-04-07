@@ -1,4 +1,4 @@
-import {Injectable, NotFoundException} from '@nestjs/common';
+import {Injectable, NotFoundException, Logger} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {Repository} from 'typeorm';
 import {OrderSaga} from './sagas/order.saga';
@@ -13,6 +13,8 @@ import {
 
 @Injectable()
 export class OrderService {
+  private readonly logger = new Logger(OrderService.name);
+
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
@@ -21,7 +23,7 @@ export class OrderService {
   ) {}
 
   async processOrder(
-    orderData: CreateOrderDto,
+    orderData: CreateOrderDto & {userId: string},
     idempotencyKey: string,
   ): Promise<Order> {
     // Check idempotency
@@ -41,9 +43,10 @@ export class OrderService {
       return existingOrder;
     }
 
-    const order = new Order();
+    let savedOrder: Order | undefined;
     try {
       // Create initial order with PENDING status
+      const order = new Order();
       order.userId = orderData.userId;
       order.totalAmount = orderData.totalAmount;
       order.status = OrderStatus.PENDING;
@@ -55,7 +58,7 @@ export class OrderService {
         return orderItem;
       });
 
-      const savedOrder = await this.orderRepository.save(order);
+      savedOrder = await this.orderRepository.save(order);
 
       // Store idempotency key
       await this.redisService.set(
@@ -81,29 +84,26 @@ export class OrderService {
       const sagaResult = await this.orderSaga.startOrderSaga(sagaData);
 
       // Update order with saga result
-      const updatedOrder = await this.orderRepository.save({
+      return this.orderRepository.save({
         ...savedOrder,
         status: sagaResult.status,
       });
-
-      return updatedOrder;
     } catch (error) {
+      const err = error as Error;
       // Handle saga failure
-      if (order.id) {
+      if (savedOrder?.id) {
         const failedOrder = await this.orderRepository.save({
-          ...order,
+          ...savedOrder,
           status: OrderStatus.FAILED,
         });
 
-        // Log the error for monitoring
-        console.error('Order processing failed:', {
-          orderId: failedOrder.id,
-          error: error.message,
-          stack: error.stack,
-        });
+        this.logger.error(
+          `Order processing failed: orderId=${failedOrder.id} error=${err.message}`,
+          err.stack,
+        );
       }
 
-      throw new Error(`Order processing failed: ${error.message}`);
+      throw new Error(`Order processing failed: ${err.message}`);
     }
   }
 
@@ -132,6 +132,16 @@ export class OrderService {
       throw new NotFoundException('Order not found');
     }
     return order;
+  }
+
+  async getOrdersByUserId(userId: string, page = 1, limit = 20): Promise<Order[]> {
+    return this.orderRepository.find({
+      where: {userId},
+      relations: ['items'],
+      order: {createdAt: 'DESC'},
+      skip: (page - 1) * limit,
+      take: limit,
+    });
   }
 
   async getOrderSagaState(orderId: string): Promise<OrderSagaData | null> {

@@ -1,7 +1,9 @@
-import {Provider} from '@nestjs/common';
+import {Provider, Logger} from '@nestjs/common';
 import {ConfigService} from '@nestjs/config';
 import Redis from 'ioredis';
 import {REDIS_CLIENT} from './redis.constants';
+
+const logger = new Logger('RedisFactory');
 
 export const createRedisProvider: Provider = {
   provide: REDIS_CLIENT,
@@ -15,11 +17,11 @@ export const createRedisProvider: Provider = {
     });
 
     redisClient.on('error', error => {
-      console.error('Redis connection error:', error);
+      logger.error('Redis connection error', error.stack);
     });
 
     redisClient.on('connect', () => {
-      console.log('Successfully connected to Redis');
+      logger.log('Successfully connected to Redis');
     });
 
     return redisClient;

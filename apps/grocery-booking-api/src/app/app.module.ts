@@ -1,18 +1,27 @@
-import { Module, ValidationPipe } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ClientsModule, Transport } from '@nestjs/microservices';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { AuthGuard } from './guards/auth.guard';
-import { RolesGuard } from './guards/roles.guard';
+import {Module, ValidationPipe} from '@nestjs/common';
+import {APP_GUARD, APP_INTERCEPTOR, APP_PIPE} from '@nestjs/core';
+import {ConfigModule, ConfigService} from '@nestjs/config';
+import {ClientsModule, Transport} from '@nestjs/microservices';
+import {ThrottlerModule, ThrottlerGuard} from '@nestjs/throttler';
+import {ThrottlerStorageRedisService} from '@nest-lab/throttler-storage-redis';
+import {LoggerModule} from 'nestjs-pino';
+import {PrometheusModule} from '@willsoto/nestjs-prometheus';
+import {RedisModule, pinoLoggerConfig} from '@grocery-booking-api/shared';
+import Redis from 'ioredis';
+import {Request} from 'express';
+import {AppController} from './app.controller';
+import {AppService} from './app.service';
+import {AuthGuard} from './guards/auth.guard';
+import {RolesGuard} from './guards/roles.guard';
+import {CorrelationIdInterceptor} from './interceptors/correlation-id.interceptor';
+import {HealthModule} from './health/health.module';
 import configuration from '../config/configuration';
-import { ClientStrategyFactory } from '@grocery-booking-api/shared';
-import { AuthClientStrategy } from '@grocery-booking-api/shared';
-import { AdminClientStrategy } from '@grocery-booking-api/shared';
-import { UserClientStrategy } from '@grocery-booking-api/shared';
-import { OrderClientStrategy } from '@grocery-booking-api/shared';
-import { InventoryClientStrategy } from '@grocery-booking-api/shared';
+import {ClientStrategyFactory} from '@grocery-booking-api/shared';
+import {AuthClientStrategy} from '@grocery-booking-api/shared';
+import {AdminClientStrategy} from '@grocery-booking-api/shared';
+import {UserClientStrategy} from '@grocery-booking-api/shared';
+import {OrderClientStrategy} from '@grocery-booking-api/shared';
+import {InventoryClientStrategy} from '@grocery-booking-api/shared';
 
 @Module({
   imports: [
@@ -20,6 +29,29 @@ import { InventoryClientStrategy } from '@grocery-booking-api/shared';
       isGlobal: true,
       load: [configuration],
     }),
+    LoggerModule.forRoot(pinoLoggerConfig),
+    PrometheusModule.register({
+      path: '/metrics',
+      defaultMetrics: {enabled: true, config: {prefix: 'grocery_gateway_'}},
+    }),
+    RedisModule,
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        throttlers: [{ttl: 60000, limit: 30}],
+        skipIf: (context) =>
+          context.switchToHttp().getRequest<Request>().path === '/metrics',
+        storage: process.env.NODE_ENV !== 'test'
+          ? new ThrottlerStorageRedisService(new Redis({
+              host: configService.get<string>('REDIS_HOST') || 'localhost',
+              port: configService.get<number>('REDIS_PORT') || 6379,
+              password: configService.get<string>('REDIS_PASSWORD') || undefined,
+            }))
+          : undefined,
+      }),
+      inject: [ConfigService],
+    }),
+    HealthModule,
     ClientsModule.register([
       {
         name: 'AUTH_SERVICE',
@@ -68,7 +100,15 @@ import { InventoryClientStrategy } from '@grocery-booking-api/shared';
     AppService,
     {
       provide: APP_PIPE,
-      useClass: ValidationPipe,
+      useValue: new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_GUARD,
@@ -77,6 +117,10 @@ import { InventoryClientStrategy } from '@grocery-booking-api/shared';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: CorrelationIdInterceptor,
     },
     ClientStrategyFactory,
     AuthClientStrategy,

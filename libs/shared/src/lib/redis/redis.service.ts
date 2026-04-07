@@ -51,4 +51,8 @@ export class RedisService {
   async ttl(key: string): Promise<number> {
     return this.redisClient.ttl(key);
   }
+
+  async ping(): Promise<string> {
+    return this.redisClient.ping();
+  }
 }

@@ -1,20 +1,26 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
+import {initTracing} from '@grocery-booking-api/shared';
+initTracing(process.env['OTEL_SERVICE_NAME'] ?? 'grocery-booking-api');
 
 import {NestFactory} from '@nestjs/core';
 import {ConfigService} from '@nestjs/config';
 import {AppModule} from './app/app.module';
-import {Logger} from '@nestjs/common';
+import {Logger} from 'nestjs-pino';
 import {DocumentBuilder, SwaggerModule} from '@nestjs/swagger';
+import {HttpExceptionFilter} from './app/filters/http-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
   const globalPrefix = configService.get<string>('api.globalPrefix');
-  app.setGlobalPrefix(globalPrefix);
+  app.setGlobalPrefix(globalPrefix, {exclude: ['metrics']});
+
+  app.enableCors({
+    origin: process.env.ALLOWED_ORIGINS?.split(',') ?? '*',
+    credentials: true,
+  });
+
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   // Swagger Documentation Setup
   const config = new DocumentBuilder()
@@ -26,14 +32,18 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
+  app.enableShutdownHooks();
+  const logger = app.get(Logger);
+  app.useLogger(logger);
+
   const port = configService.get<number>('api.port');
   await app.listen(port);
 
-  Logger.log(
-    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
+  logger.log(
+    `Application is running on: http://localhost:${port}/${globalPrefix}`,
   );
-  Logger.log(
-    `📚 Swagger documentation is available at: http://localhost:${port}/api/docs`,
+  logger.log(
+    `Swagger documentation is available at: http://localhost:${port}/api/docs`,
   );
 }
 

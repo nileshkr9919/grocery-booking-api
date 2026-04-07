@@ -6,6 +6,7 @@ module.exports = {
     path: join(__dirname, '../../dist/apps/auth-service'),
   },
   devtool: process.env.NODE_ENV === 'development' ? 'source-map' : false,
+  externals: ['typeorm', 'ioredis', 'pg', 'pg-native'],
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',
