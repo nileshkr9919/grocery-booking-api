@@ -5,7 +5,7 @@ import {JwtService} from '@nestjs/jwt';
 import {RedisService} from '@grocery-booking-api/shared';
 import * as bcrypt from 'bcryptjs';
 import {MessagePatterns} from '@grocery-booking-api/shared';
-import {lastValueFrom} from 'rxjs';
+import {lastValueFrom, timeout} from 'rxjs';
 
 export interface TokenValidationResponse {
   userId: string;
@@ -32,14 +32,14 @@ export class AuthService {
         email,
         password: hashedPassword,
         role: 'USER',
-      }),
+      }).pipe(timeout(5000)),
     );
   }
 
   async login(email: string, password: string) {
     // Get user through user service
     const user = await lastValueFrom(
-      this.userClient.send(MessagePatterns.USER_GET, {email}),
+      this.userClient.send(MessagePatterns.USER_GET, {email}).pipe(timeout(5000)),
     );
 
     if (!user) {
@@ -78,12 +78,11 @@ export class AuthService {
 
   async validateUser(payload: JwtPayloadDto) {
     return lastValueFrom(
-      this.userClient.send(MessagePatterns.USER_GET, {email: payload.email}),
+      this.userClient.send(MessagePatterns.USER_GET, {email: payload.email}).pipe(timeout(5000)),
     );
   }
 
-  async logout(userId: string): Promise<void> {
-    // Invalidate token in Redis
-    await this.redisService.del(`token:${userId}`);
+  async logout(token: string): Promise<void> {
+    await this.redisService.del(`auth:token:cache:${token}`);
   }
 }

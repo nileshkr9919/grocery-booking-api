@@ -1,14 +1,16 @@
 import {Module} from '@nestjs/common';
 import {TypeOrmModule} from '@nestjs/typeorm';
+import {LoggerModule} from 'nestjs-pino';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {AdminController} from './admin.controller';
 import {AdminService} from './admin.service';
-import {GroceryItem} from '@grocery-booking-api/shared';
+import {GroceryItem, pinoLoggerConfig} from '@grocery-booking-api/shared';
 import {ClientsModule, Transport} from '@nestjs/microservices';
 import {RedisModule} from '@grocery-booking-api/shared';
 
 @Module({
   imports: [
+    LoggerModule.forRoot(pinoLoggerConfig),
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -29,19 +31,11 @@ import {RedisModule} from '@grocery-booking-api/shared';
     TypeOrmModule.forFeature([GroceryItem]),
     ClientsModule.register([
       {
-        name: 'ADMIN_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_HOST,
-          port: parseInt(process.env.REDIS_PORT),
-        },
-      },
-      {
         name: 'INVENTORY_SERVICE',
         transport: Transport.REDIS,
         options: {
-          host: process.env.REDIS_HOST,
-          port: parseInt(process.env.REDIS_PORT),
+          host: process.env.REDIS_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_PORT || '6379', 10),
         },
       },
     ]),

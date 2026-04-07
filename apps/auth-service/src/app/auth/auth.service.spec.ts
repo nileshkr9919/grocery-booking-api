@@ -111,12 +111,12 @@ describe('AuthService', () => {
   });
 
   describe('logout', () => {
-    it('should delete token key from Redis', async () => {
+    it('should delete the auth token cache key from Redis', async () => {
       mockRedisService.del.mockResolvedValue(1);
 
-      await service.logout('user-1');
+      await service.logout('jwt-token-abc');
 
-      expect(mockRedisService.del).toHaveBeenCalledWith('token:user-1');
+      expect(mockRedisService.del).toHaveBeenCalledWith('auth:token:cache:jwt-token-abc');
     });
   });
 });

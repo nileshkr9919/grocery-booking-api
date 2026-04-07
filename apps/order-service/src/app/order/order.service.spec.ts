@@ -103,18 +103,17 @@ describe('OrderService', () => {
     expect(service).toBeDefined();
   });
 
-  describe('getOrders', () => {
-    it('should return all orders', async () => {
+  describe('getOrdersByUserId', () => {
+    it('should return orders for a given user', async () => {
       const mockOrders = [mockOrder];
       jest.spyOn(orderRepository, 'find').mockResolvedValue(mockOrders);
 
-      const result = await service.getOrderById('1');
+      const result = await service.getOrdersByUserId('1');
 
-      expect(result).toEqual(mockOrder);
-      expect(orderRepository.findOne).toHaveBeenCalledWith({
-        where: {id: '1'},
-        relations: ['items'],
-      });
+      expect(result).toEqual(mockOrders);
+      expect(orderRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({where: {userId: '1'}}),
+      );
     });
   });
 
@@ -183,84 +182,48 @@ describe('OrderService', () => {
       });
     });
 
-    it('should handle inventory failure', async () => {
-      const orderData = {
-        userId: '1',
-        items: mockOrder.items,
-        totalAmount: 20,
-      };
+    it('should mark order FAILED and rethrow when saga rejects (inventory failure)', async () => {
+      const orderData = {userId: '1', items: mockOrder.items, totalAmount: 20};
       const idempotencyKey = 'test-key';
-      const sagaData = {
-        orderId: mockOrder.id,
-        userId: mockOrder.userId,
-        items: mockOrder.items.map(item => ({
-          itemId: item.groceryItemId,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-        status: OrderStatus.FAILED,
-        idempotencyKey,
-        totalAmount: mockOrder.totalAmount,
-      };
-
       const failedOrder = {...mockOrder, status: OrderStatus.FAILED};
 
       jest.spyOn(redisService, 'get').mockResolvedValue(null);
-      jest.spyOn(orderRepository, 'save').mockImplementation(order => {
-        if (order.status === OrderStatus.PENDING) {
-          return Promise.resolve(mockOrder);
-        }
+      jest.spyOn(orderRepository, 'save').mockImplementation((order: any) => {
+        if (order.status === OrderStatus.PENDING) return Promise.resolve(mockOrder);
         return Promise.resolve(failedOrder);
       });
-      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue(sagaData);
+      jest.spyOn(orderSaga, 'startOrderSaga').mockRejectedValue(
+        new Error('Inventory reservation failed'),
+      );
 
-      const result = await service.processOrder(orderData, idempotencyKey);
-
-      expect(result.status).toBe(OrderStatus.FAILED);
-      expect(orderRepository.save).toHaveBeenCalledWith({
-        ...mockOrder,
-        status: OrderStatus.FAILED,
-      });
+      await expect(service.processOrder(orderData, idempotencyKey)).rejects.toThrow(
+        'Order processing failed',
+      );
+      expect(orderRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({status: OrderStatus.FAILED}),
+      );
     });
 
-    it('should handle payment failure', async () => {
-      const orderData = {
-        userId: '1',
-        items: mockOrder.items,
-        totalAmount: 20,
-      };
+    it('should mark order FAILED and rethrow when saga rejects (payment failure)', async () => {
+      const orderData = {userId: '1', items: mockOrder.items, totalAmount: 20};
       const idempotencyKey = 'test-key';
-      const sagaData = {
-        orderId: mockOrder.id,
-        userId: mockOrder.userId,
-        items: mockOrder.items.map(item => ({
-          itemId: item.groceryItemId,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-        status: OrderStatus.FAILED,
-        idempotencyKey,
-        totalAmount: mockOrder.totalAmount,
-      };
-
       const failedOrder = {...mockOrder, status: OrderStatus.FAILED};
 
       jest.spyOn(redisService, 'get').mockResolvedValue(null);
-      jest.spyOn(orderRepository, 'save').mockImplementation(order => {
-        if (order.status === OrderStatus.PENDING) {
-          return Promise.resolve(mockOrder);
-        }
+      jest.spyOn(orderRepository, 'save').mockImplementation((order: any) => {
+        if (order.status === OrderStatus.PENDING) return Promise.resolve(mockOrder);
         return Promise.resolve(failedOrder);
       });
-      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue(sagaData);
+      jest.spyOn(orderSaga, 'startOrderSaga').mockRejectedValue(
+        new Error('Payment failed'),
+      );
 
-      const result = await service.processOrder(orderData, idempotencyKey);
-
-      expect(result.status).toBe(OrderStatus.FAILED);
-      expect(orderRepository.save).toHaveBeenCalledWith({
-        ...mockOrder,
-        status: OrderStatus.FAILED,
-      });
+      await expect(service.processOrder(orderData, idempotencyKey)).rejects.toThrow(
+        'Order processing failed',
+      );
+      expect(orderRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({status: OrderStatus.FAILED}),
+      );
     });
 
     it('should throw NotFoundException when order is not found', async () => {

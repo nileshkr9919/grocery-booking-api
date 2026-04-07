@@ -3,11 +3,13 @@ import {ExecutionContext, UnauthorizedException} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
 import {of, throwError} from 'rxjs';
 import {AuthGuard} from './auth.guard';
+import {RedisService} from '@grocery-booking-api/shared';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;
   let reflector: jest.Mocked<Reflector>;
   let authClient: {send: jest.Mock};
+  let testModule: TestingModule;
 
   const mockValidResponse = {
     userId: 'user-1',
@@ -34,19 +36,21 @@ describe('AuthGuard', () => {
   beforeEach(async () => {
     authClient = {send: jest.fn()};
 
-    const module: TestingModule = await Test.createTestingModule({
+    testModule = await Test.createTestingModule({
       providers: [
         AuthGuard,
         {provide: 'AUTH_SERVICE', useValue: authClient},
-        {
-          provide: Reflector,
-          useValue: {getAllAndOverride: jest.fn()},
-        },
+        {provide: Reflector, useValue: {getAllAndOverride: jest.fn()}},
+        {provide: RedisService, useValue: {
+          get: jest.fn().mockResolvedValue(null), // cache miss by default
+          set: jest.fn().mockResolvedValue('OK'),
+          del: jest.fn().mockResolvedValue(1),
+        }},
       ],
     }).compile();
 
-    guard = module.get<AuthGuard>(AuthGuard);
-    reflector = module.get(Reflector);
+    guard = testModule.get<AuthGuard>(AuthGuard);
+    reflector = testModule.get(Reflector);
   });
 
   afterEach(() => {
@@ -101,6 +105,34 @@ describe('AuthGuard', () => {
         email: 'test@example.com',
         role: 'USER',
       });
+    });
+
+    it('should return cached user and skip auth service when token is in cache', async () => {
+      const redisService = testModule.get(RedisService);
+      const cachedUser = {userId: 'user-1', email: 'test@example.com', role: 'USER'};
+      (redisService.get as jest.Mock).mockResolvedValueOnce(JSON.stringify(cachedUser));
+      reflector.getAllAndOverride.mockReturnValue(false);
+      const ctx = buildContext(false, 'Bearer cached-token');
+
+      const result = await guard.canActivate(ctx);
+      const request = ctx.switchToHttp().getRequest();
+
+      expect(result).toBe(true);
+      expect(request['user']).toEqual(cachedUser);
+      expect(authClient.send).not.toHaveBeenCalled();
+    });
+
+    it('should fall through to auth service when Redis throws on get', async () => {
+      const redisService = testModule.get(RedisService);
+      (redisService.get as jest.Mock).mockRejectedValueOnce(new Error('Redis down'));
+      reflector.getAllAndOverride.mockReturnValue(false);
+      authClient.send.mockReturnValue(of(mockValidResponse));
+      const ctx = buildContext(false, 'Bearer some-token');
+
+      const result = await guard.canActivate(ctx);
+
+      expect(result).toBe(true);
+      expect(authClient.send).toHaveBeenCalled();
     });
 
     it('should throw UnauthorizedException when auth service throws', async () => {

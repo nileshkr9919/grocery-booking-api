@@ -1,14 +1,15 @@
 import {Module} from '@nestjs/common';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
+import {LoggerModule} from 'nestjs-pino';
 import {InventoryController} from './inventory.controller';
 import {InventoryService} from './inventory.service';
-import {RedisModule} from '@grocery-booking-api/shared';
+import {RedisModule, GroceryItem, pinoLoggerConfig} from '@grocery-booking-api/shared';
 import {ClientsModule, Transport} from '@nestjs/microservices';
-import {GroceryItem} from '@grocery-booking-api/shared';
 
 @Module({
   imports: [
+    LoggerModule.forRoot(pinoLoggerConfig),
     ConfigModule.forRoot({
       isGlobal: true,
     }),

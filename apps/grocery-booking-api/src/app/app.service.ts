@@ -1,6 +1,6 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { ClientStrategyFactory } from '@grocery-booking-api/shared';
 
 @Injectable()
@@ -19,16 +19,18 @@ export class AppService {
   async forwardRequest<T>(
     service: string,
     pattern: string,
-    data: any,
+    data: unknown,
   ): Promise<T> {
     const client = this.getClient(service);
     try {
-      const response = await firstValueFrom(client.send(pattern, data));
+      const response = await firstValueFrom(client.send(pattern, data).pipe(timeout(5000)));
       return response;
     } catch (error) {
+      const status = (error as any).status ?? HttpStatus.INTERNAL_SERVER_ERROR;
+      const isClientError = status >= 400 && status < 500;
       throw new HttpException(
-        error.message,
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        isClientError ? (error as any).message : 'An unexpected error occurred',
+        status,
       );
     }
   }
@@ -36,15 +38,17 @@ export class AppService {
   async forwardEvent(
     service: string,
     pattern: string,
-    data: any,
+    data: unknown,
   ): Promise<void> {
     const client = this.getClient(service);
     try {
       client.emit(pattern, data);
     } catch (error) {
+      const status = (error as any).status ?? HttpStatus.INTERNAL_SERVER_ERROR;
+      const isClientError = status >= 400 && status < 500;
       throw new HttpException(
-        error.message,
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        isClientError ? (error as any).message : 'An unexpected error occurred',
+        status,
       );
     }
   }

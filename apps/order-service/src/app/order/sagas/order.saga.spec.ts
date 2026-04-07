@@ -1,5 +1,4 @@
 import {Test, TestingModule} from '@nestjs/testing';
-import {Logger} from '@nestjs/common';
 import {of} from 'rxjs';
 import {OrderSaga} from './order.saga';
 import {
@@ -11,8 +10,6 @@ import {
 
 describe('OrderSaga', () => {
   let saga: OrderSaga;
-  let inventoryClient: any;
-  let redisService: any;
 
   const mockSagaData: OrderSagaData = {
     orderId: 'order-1',
@@ -43,13 +40,10 @@ describe('OrderSaga', () => {
         OrderSaga,
         {provide: 'INVENTORY_SERVICE', useValue: mockInventoryClient},
         {provide: RedisService, useValue: mockRedisService},
-        {provide: Logger, useValue: {debug: jest.fn(), error: jest.fn(), log: jest.fn(), warn: jest.fn()}},
       ],
     }).compile();
 
     saga = module.get<OrderSaga>(OrderSaga);
-    inventoryClient = module.get('INVENTORY_SERVICE');
-    redisService = module.get(RedisService);
   });
 
   afterEach(() => {

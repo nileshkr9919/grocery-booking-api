@@ -1,4 +1,4 @@
-import {Injectable, Logger, Inject} from '@nestjs/common';
+import {Injectable, Inject} from '@nestjs/common';
 import {ClientProxy} from '@nestjs/microservices';
 import {
   BaseSaga,
@@ -8,7 +8,7 @@ import {
   SagaDefinition,
   RedisService,
 } from '@grocery-booking-api/shared';
-import {firstValueFrom} from 'rxjs';
+import {firstValueFrom, timeout} from 'rxjs';
 
 @Injectable()
 export class OrderSaga extends BaseSaga<OrderSagaData> {
@@ -16,7 +16,6 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
     @Inject('INVENTORY_SERVICE')
     private readonly inventoryClient: ClientProxy,
     protected readonly redisService: RedisService,
-    private readonly logger: Logger,
   ) {
     super(redisService, 'ORDER_SAGA');
   }
@@ -34,7 +33,7 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
               this.inventoryClient.send(MessagePatterns.INVENTORY_RESERVE, {
                 orderId: sagaData.orderId,
                 items: sagaData.items,
-              }),
+              }).pipe(timeout(10000)),
             );
 
             if (!inventoryResult.success) {
@@ -57,12 +56,12 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
             };
           },
           compensate: async sagaData => {
-            // Release inventory
+            // Release inventory — use send() so we know if rollback failed
             await firstValueFrom(
-              this.inventoryClient.emit(MessagePatterns.INVENTORY_RELEASE, {
+              this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
                 orderId: sagaData.orderId,
                 items: sagaData.items,
-              }),
+              }).pipe(timeout(10000)),
             );
           },
         },

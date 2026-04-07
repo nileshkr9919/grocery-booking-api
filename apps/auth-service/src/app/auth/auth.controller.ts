@@ -21,4 +21,9 @@ export class AuthController {
   async validateToken(@Payload() token: string) {
     return this.authService.validateToken(token);
   }
+
+  @MessagePattern(MessagePatterns.AUTH_LOGOUT)
+  async logout(@Payload() token: string) {
+    return this.authService.logout(token);
+  }
 }

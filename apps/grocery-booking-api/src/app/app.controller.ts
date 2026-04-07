@@ -1,4 +1,5 @@
-import {Controller, Post, Get, Put, Delete, Body, Param} from '@nestjs/common';
+import {Controller, Post, Get, Put, Delete, Body, Param, Req} from '@nestjs/common';
+import {Request} from 'express';
 import {SkipThrottle} from '@nestjs/throttler';
 import {AppService} from './app.service';
 import {
@@ -39,6 +40,12 @@ export class AppController {
     );
   }
 
+  @Post('auth/logout')
+  async logout(@Req() req: Request) {
+    const token = req.headers.authorization?.split(' ')[1];
+    return this.appService.forwardRequest('auth', MessagePatterns.AUTH_LOGOUT, token);
+  }
+
   // User endpoints (requires authentication)
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
@@ -54,12 +61,12 @@ export class AppController {
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Post('orders')
-  async createOrder(@Body() orderData: CreateOrderDto) {
-    return this.appService.forwardRequest(
-      'order',
-      MessagePatterns.ORDER_PROCESS,
-      orderData,
-    );
+  async createOrder(@Body() orderData: CreateOrderDto, @Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest('order', MessagePatterns.ORDER_PROCESS, {
+      ...orderData,
+      userId: user.userId,
+    });
   }
 
   @SkipThrottle()

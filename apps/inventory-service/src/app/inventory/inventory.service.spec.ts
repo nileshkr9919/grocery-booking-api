@@ -22,10 +22,19 @@ describe('InventoryService', () => {
     updatedAt: new Date(),
   };
 
+  // Transaction manager — delegates to txFindOne/txSave which tests can override
+  const txFindOne = jest.fn();
+  const txSave = jest.fn();
+
   const mockItemRepository = {
     find: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(),
+    manager: {
+      transaction: jest.fn().mockImplementation(async (cb: (mgr: any) => any) =>
+        cb({findOne: txFindOne, save: txSave}),
+      ),
+    },
   };
 
   const mockInventoryClient = {
@@ -144,28 +153,33 @@ describe('InventoryService', () => {
   describe('reserveInventory', () => {
     const items = [{itemId: '1', quantity: 2}];
 
+    beforeEach(() => {
+      jest.clearAllMocks();
+      // Reset transaction mock to run the callback with txFindOne/txSave
+      mockItemRepository.manager.transaction.mockImplementation(
+        async (cb: (mgr: any) => any) => cb({findOne: txFindOne, save: txSave}),
+      );
+    });
+
     it('should return true when reservation succeeds', async () => {
       mockRedisService.get.mockResolvedValue(null);
-      itemRepository.findOne.mockResolvedValue(mockGroceryItem);
-      itemRepository.save.mockResolvedValue({...mockGroceryItem, quantity: 98});
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 100});
+      txSave.mockResolvedValue({...mockGroceryItem, quantity: 98});
 
       const result = await service.reserveInventory('order-1', items);
 
       expect(result).toBe(true);
+      expect(txSave).toHaveBeenCalled();
     });
 
     it('should return false when stock is insufficient', async () => {
       mockRedisService.get.mockResolvedValue(null);
-      itemRepository.findOne.mockResolvedValue({
-        ...mockGroceryItem,
-        quantity: 1,
-      });
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 1});
 
-      const result = await service.reserveInventory('order-1', [
-        {itemId: '1', quantity: 200},
-      ]);
+      const result = await service.reserveInventory('order-1', [{itemId: '1', quantity: 200}]);
 
       expect(result).toBe(false);
+      expect(txSave).not.toHaveBeenCalled();
     });
 
     it('should return true immediately when reservation already exists (idempotency)', async () => {
@@ -174,20 +188,39 @@ describe('InventoryService', () => {
       const result = await service.reserveInventory('order-1', items);
 
       expect(result).toBe(true);
-      expect(itemRepository.findOne).not.toHaveBeenCalled();
+      expect(mockItemRepository.manager.transaction).not.toHaveBeenCalled();
+    });
+
+    it('should return false when partial items fail (second item has insufficient stock)', async () => {
+      mockRedisService.get.mockResolvedValue(null);
+      // First call: item-1 has 10 units — passes; second call: item-2 has 0 units — fails
+      txFindOne
+        .mockResolvedValueOnce({...mockGroceryItem, id: 'item-1', quantity: 10})
+        .mockResolvedValueOnce({...mockGroceryItem, id: 'item-2', quantity: 0});
+
+      const result = await service.reserveInventory('order-1', [
+        {itemId: 'item-1', quantity: 2},
+        {itemId: 'item-2', quantity: 5},
+      ]);
+
+      expect(result).toBe(false);
     });
   });
 
   describe('releaseInventory', () => {
     const items = [{itemId: '1', quantity: 2}];
 
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockItemRepository.manager.transaction.mockImplementation(
+        async (cb: (mgr: any) => any) => cb({findOne: txFindOne, save: txSave}),
+      );
+    });
+
     it('should release inventory when reservation exists', async () => {
       mockRedisService.get.mockResolvedValue('true');
-      itemRepository.findOne.mockResolvedValue(mockGroceryItem);
-      itemRepository.save.mockResolvedValue({
-        ...mockGroceryItem,
-        quantity: 102,
-      });
+      txFindOne.mockResolvedValue({...mockGroceryItem, quantity: 100});
+      txSave.mockResolvedValue({...mockGroceryItem, quantity: 102});
 
       await expect(
         service.releaseInventory('order-1', items),
@@ -201,7 +234,7 @@ describe('InventoryService', () => {
       await expect(
         service.releaseInventory('order-1', items),
       ).resolves.toBeUndefined();
-      expect(itemRepository.findOne).not.toHaveBeenCalled();
+      expect(mockItemRepository.manager.transaction).not.toHaveBeenCalled();
     });
   });
 

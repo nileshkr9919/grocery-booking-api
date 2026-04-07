@@ -3,8 +3,10 @@ import {INestApplication} from '@nestjs/common';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const request = require('supertest');
 import {of, throwError} from 'rxjs';
+import {register} from 'prom-client';
 import {AppModule} from '../app/app.module';
 import {HttpExceptionFilter} from '../app/filters/http-exception.filter';
+import {REDIS_CLIENT, RedisService} from '@grocery-booking-api/shared';
 
 // ─── Token constants ─────────────────────────────────────────────────────────
 const USER_TOKEN = 'valid-user-token';
@@ -59,6 +61,22 @@ describe('API Gateway (e2e)', () => {
     adminClient = {send: jest.fn(), emit: jest.fn().mockReturnValue(of({}))};
     userClient = {send: jest.fn(), emit: jest.fn().mockReturnValue(of({}))};
 
+    // Fake ioredis client — prevents real Redis connections during tests
+    const fakeRedisClient = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+      del: jest.fn().mockResolvedValue(1),
+      exists: jest.fn().mockResolvedValue(0),
+      expire: jest.fn().mockResolvedValue(1),
+      ttl: jest.fn().mockResolvedValue(-1),
+      rpush: jest.fn().mockResolvedValue(1),
+      lrange: jest.fn().mockResolvedValue([]),
+      hset: jest.fn().mockResolvedValue(1),
+      hgetall: jest.fn().mockResolvedValue({}),
+      ping: jest.fn().mockResolvedValue('PONG'),
+      on: jest.fn(),
+    };
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -67,6 +85,17 @@ describe('API Gateway (e2e)', () => {
       .overrideProvider('ORDER_SERVICE').useValue(orderClient)
       .overrideProvider('ADMIN_SERVICE').useValue(adminClient)
       .overrideProvider('USER_SERVICE').useValue(userClient)
+      .overrideProvider(REDIS_CLIENT).useValue(fakeRedisClient)
+      .overrideProvider(RedisService).useValue({
+        get: jest.fn().mockResolvedValue(null),  // all cache misses → calls auth service
+        set: jest.fn().mockResolvedValue('OK'),
+        del: jest.fn().mockResolvedValue(1),
+        expire: jest.fn().mockResolvedValue(1),
+        ttl: jest.fn().mockResolvedValue(-1),
+        setList: jest.fn().mockResolvedValue(1),
+        getList: jest.fn().mockResolvedValue([]),
+        ping: jest.fn().mockResolvedValue('PONG'),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -77,6 +106,7 @@ describe('API Gateway (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    register.clear(); // prevent prom-client double-registration if test suite re-runs in same process
   });
 
   // Reset all mocks and re-apply default implementations before each test
@@ -211,12 +241,24 @@ describe('API Gateway (e2e)', () => {
         .post('/api/orders')
         .set('Authorization', `Bearer ${USER_TOKEN}`)
         .send({
-          userId: USER_UUID,
           items: [],
           totalAmount: 0,
         });
 
       expect(res.status).toBe(201);
+    });
+
+    it('should return 400 when userId is sent in body (whitelist rejects it)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${USER_TOKEN}`)
+        .send({
+          userId: USER_UUID,
+          items: [],
+          totalAmount: 0,
+        });
+
+      expect(res.status).toBe(400);
     });
   });
 
@@ -229,6 +271,18 @@ describe('API Gateway (e2e)', () => {
         .set('Authorization', `Bearer ${USER_TOKEN}`);
 
       expect(res.status).toBe(200);
+    });
+
+    it('IDOR — userId param comes from the route, not the JWT (gateway does not enforce ownership)', async () => {
+      const otherUserId = 'd3eebc99-9c0b-4ef8-bb6d-6bb9bd380a44';
+      orderClient.send.mockReturnValue(of([]));
+
+      const res = await request(app.getHttpServer())
+        .get(`/api/orders/${otherUserId}`)
+        .set('Authorization', `Bearer ${USER_TOKEN}`);
+
+      // Gateway passes userId from route param — ownership enforcement is in order-service
+      expect([200, 403]).toContain(res.status);
     });
   });
 

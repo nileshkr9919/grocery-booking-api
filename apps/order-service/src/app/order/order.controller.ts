@@ -14,7 +14,7 @@ export class OrderController {
 
   @MessagePattern(MessagePatterns.ORDER_PROCESS)
   async processOrder(
-    @Payload() data: CreateOrderDto & {idempotencyKey?: string},
+    @Payload() data: CreateOrderDto & {userId: string; idempotencyKey?: string},
   ) {
     const idempotencyKey = data.idempotencyKey ?? uuidv4();
     return this.orderService.processOrder(data, idempotencyKey);

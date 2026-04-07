@@ -1,4 +1,5 @@
 import {Module, Logger} from '@nestjs/common';
+import {LoggerModule} from 'nestjs-pino';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {OrderController} from './order.controller';
@@ -9,11 +10,13 @@ import {
   OrderItem,
   RedisModule,
   redisConfig,
+  pinoLoggerConfig,
 } from '@grocery-booking-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 
 @Module({
   imports: [
+    LoggerModule.forRoot(pinoLoggerConfig),
     ConfigModule.forRoot({
       isGlobal: true,
     }),

@@ -5,7 +5,6 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import {IsString, IsEmail, IsEnum} from 'class-validator';
 import {UserRole} from '../enums';
 
 @Entity()
@@ -14,11 +13,9 @@ export class User {
   id!: string;
 
   @Column({unique: true})
-  @IsEmail()
   email!: string;
 
   @Column()
-  @IsString()
   password!: string;
 
   @Column({
@@ -26,7 +23,6 @@ export class User {
     enum: UserRole,
     default: UserRole.USER,
   })
-  @IsEnum(UserRole)
   role!: UserRole;
 
   @CreateDateColumn()
