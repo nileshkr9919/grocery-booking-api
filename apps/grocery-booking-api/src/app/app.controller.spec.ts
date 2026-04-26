@@ -92,7 +92,7 @@ describe('AppController', () => {
 
   describe('createOrder — POST orders', () => {
     it('should forward to order service with userId injected from JWT', async () => {
-      const dto: CreateOrderDto = {items: [], totalAmount: 0};
+      const dto: CreateOrderDto = {items: []};
       const mockReq = {headers: {}, user: {userId: 'u-1'}} as any;
       mockForwardRequest.mockResolvedValue({id: 'order-1'});
 
@@ -106,16 +106,17 @@ describe('AppController', () => {
     });
   });
 
-  describe('getUserOrders — GET orders/:userId', () => {
-    it('should forward to order service with userId', async () => {
+  describe('getUserOrders — GET orders', () => {
+    it('should forward to order service with userId from JWT', async () => {
+      const mockReq = {user: {userId: 'u-1'}} as any;
       mockForwardRequest.mockResolvedValue([]);
 
-      await controller.getUserOrders('user-1');
+      await controller.getUserOrders(mockReq);
 
       expect(mockForwardRequest).toHaveBeenCalledWith(
         'order',
         MessagePatterns.USER_LIST_ORDERS,
-        {userId: 'user-1'},
+        {userId: 'u-1'},
       );
     });
   });

@@ -6,7 +6,6 @@ import {AuthController} from './auth.controller';
 import {AuthService} from './auth.service';
 import {RedisModule, redisConfig, pinoLoggerConfig} from '@grocery-booking-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
-import {JwtStrategy} from './strategies/jwt.strategy';
 
 @Module({
   imports: [
@@ -38,6 +37,6 @@ import {JwtStrategy} from './strategies/jwt.strategy';
     ]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService],
 })
 export class AuthModule {}

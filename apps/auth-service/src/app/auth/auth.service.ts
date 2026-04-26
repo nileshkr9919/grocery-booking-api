@@ -83,6 +83,10 @@ export class AuthService {
   }
 
   async logout(token: string): Promise<void> {
+    // Delete from cache
     await this.redisService.del(`auth:token:cache:${token}`);
+
+    // Add to blacklist with 24h TTL (matching JWT expiry)
+    await this.redisService.set(`auth:blacklist:${token}`, '1', 86400);
   }
 }

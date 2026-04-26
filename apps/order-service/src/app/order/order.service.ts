@@ -48,13 +48,12 @@ export class OrderService {
       // Create initial order with PENDING status
       const order = new Order();
       order.userId = orderData.userId;
-      order.totalAmount = orderData.totalAmount;
       order.status = OrderStatus.PENDING;
       order.items = orderData.items.map(item => {
         const orderItem = new OrderItem();
         orderItem.groceryItemId = item.groceryItemId;
         orderItem.quantity = item.quantity;
-        orderItem.price = item.price;
+        orderItem.price = 0; // Will be populated by inventory service during saga
         return orderItem;
       });
 
@@ -78,15 +77,14 @@ export class OrderService {
         })),
         status: savedOrder.status,
         idempotencyKey,
-        totalAmount: savedOrder.totalAmount,
       };
 
       const sagaResult = await this.orderSaga.startOrderSaga(sagaData);
 
-      // Update order with saga result
+      // Update order with saga result and store sagaId
       return this.orderRepository.save({
         ...savedOrder,
-        status: sagaResult.status,
+        status: sagaResult.data.status,
       });
     } catch (error) {
       const err = error as Error;
@@ -144,7 +142,7 @@ export class OrderService {
     });
   }
 
-  async getOrderSagaState(orderId: string): Promise<OrderSagaData | null> {
-    return this.orderSaga.getOrderSagaState(orderId);
+  async getOrderSagaState(sagaId: string): Promise<OrderSagaData | null> {
+    return this.orderSaga.getSagaStateById(sagaId);
   }
 }

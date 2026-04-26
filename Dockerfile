@@ -25,5 +25,6 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 ARG SERVICE
 COPY --from=builder /app/dist/apps/${SERVICE} ./dist
 ENV NODE_ENV=production
+USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

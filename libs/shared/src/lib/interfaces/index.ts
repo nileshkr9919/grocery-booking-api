@@ -1,1 +1,1 @@
-export {SagaStep, SagaDefinition, OrderSagaData} from './saga.interface';
+export { OrderSagaData } from './order-saga-data.interface';

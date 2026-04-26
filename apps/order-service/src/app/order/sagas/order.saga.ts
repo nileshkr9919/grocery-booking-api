@@ -1,31 +1,58 @@
-import {Injectable, Inject} from '@nestjs/common';
-import {ClientProxy} from '@nestjs/microservices';
+import { Injectable, Inject } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import {
   BaseSaga,
+  SagaDefinition,
+  ExecuteSagaResult,
+  SagaState,
+} from '@saga/core';
+import {
   MessagePatterns,
   OrderSagaData,
   OrderStatus,
-  SagaDefinition,
   RedisService,
 } from '@grocery-booking-api/shared';
-import {firstValueFrom, timeout} from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 @Injectable()
 export class OrderSaga extends BaseSaga<OrderSagaData> {
   constructor(
     @Inject('INVENTORY_SERVICE')
     private readonly inventoryClient: ClientProxy,
-    protected readonly redisService: RedisService,
+    private readonly redisService: RedisService,
   ) {
-    super(redisService, 'ORDER_SAGA');
+    super('ORDER_SAGA', { ttlSeconds: 86400 });
   }
 
-  async startOrderSaga(data: OrderSagaData): Promise<OrderSagaData> {
+  protected async onSaveState(
+    state: SagaState<OrderSagaData>,
+    ttl: number,
+  ): Promise<void> {
+    await this.redisService.set(
+      `saga:ORDER_SAGA:${state.sagaId}:state`,
+      JSON.stringify(state),
+      ttl,
+    );
+  }
+
+  protected async onLoadState(
+    sagaId: string,
+  ): Promise<SagaState<OrderSagaData> | null> {
+    const raw = await this.redisService.get(
+      `saga:ORDER_SAGA:${sagaId}:state`,
+    );
+    return raw ? JSON.parse(raw) : null;
+  }
+
+  async startOrderSaga(
+    data: OrderSagaData,
+    sagaId?: string,
+  ): Promise<ExecuteSagaResult<OrderSagaData>> {
     const definition: SagaDefinition<OrderSagaData> = {
       steps: [
         {
+          name: 'RESERVE_INVENTORY',
           execute: async sagaData => {
-            // Step 1: Reserve Inventory
             this.logger.debug(
               `Reserving inventory for order ${sagaData.orderId}`,
             );
@@ -36,11 +63,27 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
               }).pipe(timeout(10000)),
             );
 
-            if (!inventoryResult.success) {
+            if (!inventoryResult) {
               throw new Error('Inventory reservation failed');
             }
 
-            // Step 2: Payment (Dummy implementation - always succeeds)
+            return sagaData;
+          },
+          compensate: async sagaData => {
+            this.logger.debug(
+              `Releasing inventory for order ${sagaData.orderId}`,
+            );
+            await firstValueFrom(
+              this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
+                orderId: sagaData.orderId,
+                items: sagaData.items,
+              }).pipe(timeout(10000)),
+            );
+          },
+        },
+        {
+          name: 'PROCESS_PAYMENT',
+          execute: async sagaData => {
             this.logger.debug(
               `Processing payment for order ${sagaData.orderId}`,
             );
@@ -56,7 +99,9 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
             };
           },
           compensate: async sagaData => {
-            // Release inventory — use send() so we know if rollback failed
+            this.logger.debug(
+              `Releasing inventory due to payment failure for order ${sagaData.orderId}`,
+            );
             await firstValueFrom(
               this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
                 orderId: sagaData.orderId,
@@ -69,11 +114,11 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
       data,
     };
 
-    return this.executeSaga(definition);
+    return this.executeSaga(definition, sagaId);
   }
 
-  async getOrderSagaState(orderId: string): Promise<OrderSagaData | null> {
-    const state = await this.getSagaState(orderId);
-    return state?.data || null;
+  async getSagaStateById(sagaId: string): Promise<OrderSagaData | null> {
+    const state = await this.getSagaState(sagaId);
+    return state?.data ?? null;
   }
 }

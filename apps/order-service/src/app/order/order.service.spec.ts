@@ -36,7 +36,6 @@ describe('OrderService', () => {
         price: 10,
       },
     ],
-    totalAmount: 20,
     status: OrderStatus.PENDING,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -159,7 +158,6 @@ describe('OrderService', () => {
         })),
         status: OrderStatus.COMPLETED,
         idempotencyKey,
-        totalAmount: mockOrder.totalAmount,
       };
 
       const completedOrder = {...mockOrder, status: OrderStatus.COMPLETED};
@@ -171,7 +169,11 @@ describe('OrderService', () => {
         }
         return Promise.resolve(completedOrder);
       });
-      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue(sagaData);
+      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue({
+        sagaId: 'test-saga-id',
+        data: sagaData,
+        status: 'COMPLETED',
+      });
 
       const result = await service.processOrder(orderData, idempotencyKey);
 
@@ -183,7 +185,7 @@ describe('OrderService', () => {
     });
 
     it('should mark order FAILED and rethrow when saga rejects (inventory failure)', async () => {
-      const orderData = {userId: '1', items: mockOrder.items, totalAmount: 20};
+      const orderData = {userId: '1', items: mockOrder.items};
       const idempotencyKey = 'test-key';
       const failedOrder = {...mockOrder, status: OrderStatus.FAILED};
 
@@ -205,7 +207,7 @@ describe('OrderService', () => {
     });
 
     it('should mark order FAILED and rethrow when saga rejects (payment failure)', async () => {
-      const orderData = {userId: '1', items: mockOrder.items, totalAmount: 20};
+      const orderData = {userId: '1', items: mockOrder.items};
       const idempotencyKey = 'test-key';
       const failedOrder = {...mockOrder, status: OrderStatus.FAILED};
 
@@ -267,12 +269,15 @@ describe('OrderService', () => {
         })),
         status: mockOrder.status,
         idempotencyKey,
-        totalAmount: mockOrder.totalAmount,
       };
 
       jest.spyOn(redisService, 'get').mockResolvedValue(null);
       jest.spyOn(orderRepository, 'save').mockResolvedValue(mockOrder);
-      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue(sagaData);
+      jest.spyOn(orderSaga, 'startOrderSaga').mockResolvedValue({
+        sagaId: 'test-saga-id',
+        data: sagaData,
+        status: 'COMPLETED',
+      });
 
       const result = await service.processOrder(orderData, idempotencyKey);
 

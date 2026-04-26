@@ -15,6 +15,7 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
+      "@saga/core": ["libs/saga-core/src/index.ts"],
       "@grocery-booking-api/shared": ["libs/shared/src/index.ts"]
     }
   },

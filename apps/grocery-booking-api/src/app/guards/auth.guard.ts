@@ -43,6 +43,21 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('No token provided');
     }
 
+    // Check blacklist first — token may have been revoked via logout
+    const blacklistKey = `auth:blacklist:${token}`;
+    try {
+      const isBlacklisted = await this.redisService.get(blacklistKey);
+      if (isBlacklisted) {
+        throw new UnauthorizedException('Token has been revoked');
+      }
+    } catch (error) {
+      // Only ignore Redis connection errors, not blacklist found
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      // Redis unavailable — fall through to auth service
+    }
+
     // Check cache first — avoids a round-trip to auth service on every request
     const cacheKey = `auth:token:cache:${token}`;
     try {

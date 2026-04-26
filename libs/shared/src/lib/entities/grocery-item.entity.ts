@@ -4,9 +4,11 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  Index,
 } from 'typeorm';
 
 @Entity()
+@Index(['quantity'])
 export class GroceryItem {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -26,7 +28,7 @@ export class GroceryItem {
   @Column()
   unit!: string;
 
-  @Column('simple-array', {nullable: true})
+  @Column('text', {array: true, nullable: true})
   categories!: string[];
 
   @CreateDateColumn()

@@ -4,7 +4,7 @@ import {ConfigModule, ConfigService} from '@nestjs/config';
 import {LoggerModule} from 'nestjs-pino';
 import {InventoryController} from './inventory.controller';
 import {InventoryService} from './inventory.service';
-import {RedisModule, GroceryItem, pinoLoggerConfig} from '@grocery-booking-api/shared';
+import {RedisModule, GroceryItem, pinoLoggerConfig, MetricsModule} from '@grocery-booking-api/shared';
 import {ClientsModule, Transport} from '@nestjs/microservices';
 
 @Module({
@@ -29,6 +29,7 @@ import {ClientsModule, Transport} from '@nestjs/microservices';
     }),
     TypeOrmModule.forFeature([GroceryItem]),
     RedisModule,
+    MetricsModule,
     ClientsModule.registerAsync([
       {
         name: 'INVENTORY_SERVICE',

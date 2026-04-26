@@ -1,1 +1,1 @@
-export * from './base.saga';
+export { BaseSaga } from '@saga/core';

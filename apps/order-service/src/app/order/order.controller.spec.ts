@@ -17,7 +17,6 @@ describe('OrderController', () => {
     id: 'order-1',
     userId: 'user-1',
     items: [],
-    totalAmount: 0,
     status: OrderStatus.PENDING,
   };
 
@@ -43,7 +42,6 @@ describe('OrderController', () => {
       const data = {
         userId: 'user-1',
         items: [],
-        totalAmount: 0,
         idempotencyKey: 'my-key',
       };
       mockOrderService.processOrder.mockResolvedValue(mockOrder);
@@ -57,7 +55,7 @@ describe('OrderController', () => {
     });
 
     it('should generate a UUID idempotencyKey when none is provided', async () => {
-      const data = {userId: 'user-1', items: [], totalAmount: 0};
+      const data = {userId: 'user-1', items: []};
       mockOrderService.processOrder.mockResolvedValue(mockOrder);
 
       await controller.processOrder(data);
@@ -73,7 +71,6 @@ describe('OrderController', () => {
       const result = await controller.processOrder({
         userId: 'user-1',
         items: [],
-        totalAmount: 0,
       });
 
       expect(result).toEqual(mockOrder);

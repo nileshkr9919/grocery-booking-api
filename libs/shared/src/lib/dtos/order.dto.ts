@@ -24,11 +24,6 @@ export class CreateOrderItemDto {
   @IsNumber()
   @Min(1)
   quantity!: number;
-
-  @ApiProperty({example: 10.99, description: 'Price per unit', minimum: 0})
-  @IsNumber()
-  @Min(0)
-  price!: number;
 }
 
 export class CreateOrderDto {
@@ -38,7 +33,6 @@ export class CreateOrderDto {
       {
         groceryItemId: '123e4567-e89b-12d3-a456-426614174000',
         quantity: 2,
-        price: 10.99,
       },
     ],
     description: 'List of order items',
@@ -47,11 +41,6 @@ export class CreateOrderDto {
   @ValidateNested({each: true})
   @Type(() => CreateOrderItemDto)
   items!: CreateOrderItemDto[];
-
-  @ApiProperty({example: 21.98, description: 'Total order amount', minimum: 0})
-  @IsNumber()
-  @Min(0)
-  totalAmount!: number;
 }
 
 export class UpdateOrderStatusDto {

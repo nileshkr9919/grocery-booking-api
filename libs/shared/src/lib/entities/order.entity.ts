@@ -5,28 +5,14 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   OneToMany,
+  ManyToOne,
+  JoinColumn,
+  Index,
 } from 'typeorm';
 import {OrderStatus} from '../enums/order-status.enum';
 
-@Entity('order_items')
-export class OrderItem {
-  @PrimaryGeneratedColumn('uuid')
-  id!: string;
-
-  @Column()
-  orderId!: string;
-
-  @Column()
-  groceryItemId!: string;
-
-  @Column()
-  quantity!: number;
-
-  @Column('decimal', {precision: 10, scale: 2})
-  price!: number;
-}
-
 @Entity('orders')
+@Index(['userId'])
 export class Order {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -34,14 +20,11 @@ export class Order {
   @Column()
   userId!: string;
 
-  @OneToMany(() => OrderItem, item => item.orderId, {
+  @OneToMany(() => OrderItem, item => item.order, {
     cascade: true,
     eager: true,
   })
   items!: OrderItem[];
-
-  @Column('decimal', {precision: 10, scale: 2})
-  totalAmount!: number;
 
   @Column({
     type: 'enum',
@@ -55,4 +38,27 @@ export class Order {
 
   @UpdateDateColumn()
   updatedAt?: Date;
+}
+
+@Entity('order_items')
+@Index(['orderId'])
+export class OrderItem {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column()
+  orderId!: string;
+
+  @ManyToOne(() => Order, order => order.items)
+  @JoinColumn({name: 'orderId'})
+  order?: Order;
+
+  @Column()
+  groceryItemId!: string;
+
+  @Column()
+  quantity!: number;
+
+  @Column('decimal', {precision: 10, scale: 2})
+  price!: number;
 }

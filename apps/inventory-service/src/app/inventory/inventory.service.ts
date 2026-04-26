@@ -1,13 +1,10 @@
-import {Injectable, Inject, NotFoundException, Logger} from '@nestjs/common';
+import {Injectable, NotFoundException, Logger} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {Repository, MoreThan} from 'typeorm';
 import {
   GroceryItem,
   RedisService,
-  MessagePatterns,
 } from '@grocery-booking-api/shared';
-import {ClientProxy} from '@nestjs/microservices';
-import {firstValueFrom} from 'rxjs';
 
 @Injectable()
 export class InventoryService {
@@ -16,7 +13,6 @@ export class InventoryService {
   constructor(
     @InjectRepository(GroceryItem)
     private readonly itemRepository: Repository<GroceryItem>,
-    @Inject('INVENTORY_SERVICE') private readonly inventoryClient: ClientProxy,
     private readonly redisService: RedisService,
   ) {}
 
@@ -83,14 +79,6 @@ export class InventoryService {
     // Update cache
     await this.cacheItem(updatedItem);
 
-    // Notify other services about inventory update through Redis pub/sub
-    await firstValueFrom(
-      this.inventoryClient.emit(MessagePatterns.INVENTORY_UPDATE, {
-        itemId,
-        quantity,
-      }),
-    );
-
     return updatedItem;
   }
 
@@ -107,7 +95,8 @@ export class InventoryService {
     }
 
     try {
-      return await this.itemRepository.manager.transaction(async (manager) => {
+      const updatedItems: GroceryItem[] = [];
+      const success = await this.itemRepository.manager.transaction(async (manager) => {
         for (const item of items) {
           const current = await manager.findOne(GroceryItem, {
             where: {id: item.itemId},
@@ -118,16 +107,46 @@ export class InventoryService {
           }
           current.quantity -= item.quantity;
           await manager.save(GroceryItem, current);
-          // Update cache with locked, committed value
-          await this.redisService.set(`item:${item.itemId}`, JSON.stringify(current), 3600);
+          updatedItems.push(current);
         }
         await this.redisService.set(reservationKey, 'true', 24 * 60 * 60);
         return true;
       });
+
+      // Only write cache after transaction succeeds
+      if (success) {
+        for (const item of updatedItems) {
+          await this.cacheItem(item);
+        }
+      }
+      return success;
     } catch (error) {
       this.logger.error(`Failed to reserve inventory for order ${orderId}`, (error as Error).stack);
       return false;
     }
+  }
+
+  async syncItemFromAdmin(data: GroceryItem | {id: string; deleted: boolean}): Promise<void> {
+    // Handle deletion from admin service
+    if ('deleted' in data && data.deleted) {
+      await this.itemRepository.delete(data.id);
+      await this.redisService.del(`item:${data.id}`);
+      return;
+    }
+
+    // Handle upsert from admin service
+    const item = data as GroceryItem;
+    const existingItem = await this.itemRepository.findOne({where: {id: item.id}});
+
+    if (existingItem) {
+      Object.assign(existingItem, item);
+      await this.itemRepository.save(existingItem);
+    } else {
+      await this.itemRepository.save(item);
+    }
+
+    // Update cache
+    await this.cacheItem(item);
   }
 
   async releaseInventory(
@@ -142,6 +161,7 @@ export class InventoryService {
     }
 
     try {
+      const updatedItems: GroceryItem[] = [];
       await this.itemRepository.manager.transaction(async (manager) => {
         for (const item of items) {
           const current = await manager.findOne(GroceryItem, {
@@ -151,10 +171,15 @@ export class InventoryService {
           if (!current) continue;
           current.quantity += item.quantity;
           await manager.save(GroceryItem, current);
-          await this.redisService.set(`item:${item.itemId}`, JSON.stringify(current), 3600);
+          updatedItems.push(current);
         }
         await this.redisService.del(reservationKey);
       });
+
+      // Only write cache after transaction succeeds
+      for (const item of updatedItems) {
+        await this.cacheItem(item);
+      }
     } catch (error) {
       this.logger.error(`Failed to release inventory for order ${orderId}`, (error as Error).stack);
     }

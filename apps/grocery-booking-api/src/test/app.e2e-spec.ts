@@ -28,7 +28,7 @@ const mockItem = {
   quantity: 100,
   unit: 'kg',
 };
-const mockOrder = {id: ORDER_UUID, userId: USER_UUID, status: 'PENDING', items: [], totalAmount: 0};
+const mockOrder = {id: ORDER_UUID, userId: USER_UUID, status: 'PENDING', items: []};
 
 // ─── Auth guard send implementation ──────────────────────────────────────────
 const authSendImpl = (pattern: string, payload: any) => {
@@ -144,28 +144,28 @@ describe('API Gateway (e2e)', () => {
     it('should forward valid registration and return 201', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({email: 'user@test.com', password: 'secret', role: 'USER'});
+        .send({email: 'user@test.com', password: 'password1', role: 'USER'});
       expect(res.status).toBe(201);
     });
 
     it('should return 400 when email is missing', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({password: 'secret', role: 'USER'});
+        .send({password: 'password1', role: 'USER'});
       expect(res.status).toBe(400);
     });
 
     it('should return 400 when extra unknown fields are sent (forbidNonWhitelisted)', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({email: 'user@test.com', password: 'secret', role: 'USER', hacked: true});
+        .send({email: 'user@test.com', password: 'password1', role: 'USER', hacked: true});
       expect(res.status).toBe(400);
     });
 
     it('400 error body should have statusCode, timestamp, path', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/register')
-        .send({password: 'secret'});
+        .send({password: 'password1'});
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({
         statusCode: 400,
@@ -180,7 +180,7 @@ describe('API Gateway (e2e)', () => {
     it('should forward valid login and return 201', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/login')
-        .send({email: 'user@test.com', password: 'secret'});
+        .send({email: 'user@test.com', password: 'password1'});
       expect(res.status).toBe(201);
     });
 
@@ -242,7 +242,6 @@ describe('API Gateway (e2e)', () => {
         .set('Authorization', `Bearer ${USER_TOKEN}`)
         .send({
           items: [],
-          totalAmount: 0,
         });
 
       expect(res.status).toBe(201);
@@ -255,34 +254,36 @@ describe('API Gateway (e2e)', () => {
         .send({
           userId: USER_UUID,
           items: [],
-          totalAmount: 0,
         });
 
       expect(res.status).toBe(400);
     });
   });
 
-  describe('GET /api/orders/:userId (USER token)', () => {
+  describe('GET /api/orders (USER token)', () => {
     it('should return 200 and order list', async () => {
       orderClient.send.mockReturnValue(of([mockOrder]));
 
       const res = await request(app.getHttpServer())
-        .get(`/api/orders/${USER_UUID}`)
+        .get('/api/orders')
         .set('Authorization', `Bearer ${USER_TOKEN}`);
 
       expect(res.status).toBe(200);
     });
 
-    it('IDOR — userId param comes from the route, not the JWT (gateway does not enforce ownership)', async () => {
-      const otherUserId = 'd3eebc99-9c0b-4ef8-bb6d-6bb9bd380a44';
-      orderClient.send.mockReturnValue(of([]));
+    it('userId comes from JWT, not route params', async () => {
+      orderClient.send.mockReturnValue(of([mockOrder]));
 
       const res = await request(app.getHttpServer())
-        .get(`/api/orders/${otherUserId}`)
+        .get('/api/orders')
         .set('Authorization', `Bearer ${USER_TOKEN}`);
 
-      // Gateway passes userId from route param — ownership enforcement is in order-service
-      expect([200, 403]).toContain(res.status);
+      // Gateway extracts userId from JWT token
+      expect(res.status).toBe(200);
+      expect(orderClient.send).toHaveBeenCalledWith(
+        'user:order:list',
+        {userId: USER_UUID},
+      );
     });
   });
 

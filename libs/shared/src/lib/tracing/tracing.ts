@@ -3,6 +3,7 @@ import {getNodeAutoInstrumentations} from '@opentelemetry/auto-instrumentations-
 import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
 import {resourceFromAttributes} from '@opentelemetry/resources';
 import {SEMRESATTRS_SERVICE_NAME} from '@opentelemetry/semantic-conventions';
+import {PinoInstrumentation} from '@opentelemetry/instrumentation-pino';
 
 export function initTracing(serviceName: string): void {
   if (process.env['NODE_ENV'] === 'test') return;
@@ -17,6 +18,7 @@ export function initTracing(serviceName: string): void {
         '@opentelemetry/instrumentation-fs': {enabled: false},
         '@opentelemetry/instrumentation-dns': {enabled: false},
       }),
+      new PinoInstrumentation(),
     ],
   });
 

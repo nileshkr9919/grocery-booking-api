@@ -92,6 +92,10 @@ describe('AuthGuard', () => {
     });
 
     it('should attach user to request and return true for valid token', async () => {
+      const redisService = testModule.get(RedisService);
+      (redisService.get as jest.Mock)
+        .mockResolvedValueOnce(null) // blacklist check — not blacklisted
+        .mockResolvedValueOnce(null); // cache check — not found
       reflector.getAllAndOverride.mockReturnValue(false);
       authClient.send.mockReturnValue(of(mockValidResponse));
       const ctx = buildContext(false, 'Bearer valid-token');
@@ -110,7 +114,9 @@ describe('AuthGuard', () => {
     it('should return cached user and skip auth service when token is in cache', async () => {
       const redisService = testModule.get(RedisService);
       const cachedUser = {userId: 'user-1', email: 'test@example.com', role: 'USER'};
-      (redisService.get as jest.Mock).mockResolvedValueOnce(JSON.stringify(cachedUser));
+      (redisService.get as jest.Mock)
+        .mockResolvedValueOnce(null) // blacklist check — not blacklisted
+        .mockResolvedValueOnce(JSON.stringify(cachedUser)); // cache check — found
       reflector.getAllAndOverride.mockReturnValue(false);
       const ctx = buildContext(false, 'Bearer cached-token');
 
@@ -124,7 +130,9 @@ describe('AuthGuard', () => {
 
     it('should fall through to auth service when Redis throws on get', async () => {
       const redisService = testModule.get(RedisService);
-      (redisService.get as jest.Mock).mockRejectedValueOnce(new Error('Redis down'));
+      (redisService.get as jest.Mock)
+        .mockRejectedValueOnce(new Error('Redis down')) // blacklist check fails
+        .mockRejectedValueOnce(new Error('Redis down')); // cache check fails
       reflector.getAllAndOverride.mockReturnValue(false);
       authClient.send.mockReturnValue(of(mockValidResponse));
       const ctx = buildContext(false, 'Bearer some-token');

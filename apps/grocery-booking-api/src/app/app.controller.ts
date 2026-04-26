@@ -71,12 +71,13 @@ export class AppController {
 
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
-  @Get('orders/:userId')
-  async getUserOrders(@Param('userId') userId: string) {
+  @Get('orders')
+  async getUserOrders(@Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'order',
       MessagePatterns.USER_LIST_ORDERS,
-      {userId},
+      {userId: user.userId},
     );
   }
 

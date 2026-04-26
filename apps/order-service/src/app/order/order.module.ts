@@ -11,6 +11,7 @@ import {
   RedisModule,
   redisConfig,
   pinoLoggerConfig,
+  MetricsModule,
 } from '@grocery-booking-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 
@@ -47,6 +48,7 @@ import {ClientsModule} from '@nestjs/microservices';
       },
     ]),
     RedisModule,
+    MetricsModule,
   ],
   controllers: [OrderController],
   providers: [OrderService, OrderSaga, Logger],

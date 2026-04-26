@@ -1,4 +1,4 @@
-import {IsEmail, IsNotEmpty, IsString, IsEnum} from 'class-validator';
+import {IsEmail, IsNotEmpty, IsString, IsEnum, MinLength, Matches} from 'class-validator';
 import {UserRole} from '../enums';
 import {ApiProperty} from '@nestjs/swagger';
 
@@ -8,9 +8,17 @@ export class CreateUserDto {
   @IsNotEmpty()
   email!: string;
 
-  @ApiProperty({example: 'password123', description: 'User password'})
+  @ApiProperty({
+    example: 'password123',
+    description: 'User password (min 8 chars, must contain letter and number)',
+  })
   @IsString()
   @IsNotEmpty()
+  @MinLength(8)
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d)/, {
+    message:
+      'Password must contain at least one letter and one number',
+  })
   password!: string;
 
   @ApiProperty({
@@ -29,9 +37,17 @@ export class LoginDto {
   @IsNotEmpty()
   email!: string;
 
-  @ApiProperty({example: 'password123', description: 'User password'})
+  @ApiProperty({
+    example: 'password123',
+    description: 'User password (min 8 chars, must contain letter and number)',
+  })
   @IsString()
   @IsNotEmpty()
+  @MinLength(8)
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d)/, {
+    message:
+      'Password must contain at least one letter and one number',
+  })
   password!: string;
 }
 

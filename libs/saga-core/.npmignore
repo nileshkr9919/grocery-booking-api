@@ -1,0 +1,7 @@
+*.spec.ts
+*.spec.js
+jest.config.ts
+src/
+.eslintrc.json
+tsconfig.spec.json
+CONTRIBUTING.md

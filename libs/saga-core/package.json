@@ -1,0 +1,24 @@
+{
+  "name": "@saga/core",
+  "version": "1.0.0",
+  "description": "Framework-agnostic saga orchestration with pluggable lifecycle hooks",
+  "license": "MIT",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "keywords": [
+    "saga",
+    "distributed-transactions",
+    "orchestration",
+    "typescript"
+  ],
+  "peerDependencies": {},
+  "dependencies": {
+    "uuid": "^11.1.0"
+  }
+}

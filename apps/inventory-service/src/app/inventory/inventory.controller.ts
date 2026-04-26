@@ -1,5 +1,5 @@
 import {Controller} from '@nestjs/common';
-import {MessagePattern, Payload} from '@nestjs/microservices';
+import {MessagePattern, EventPattern, Payload} from '@nestjs/microservices';
 import {InventoryService} from './inventory.service';
 import {MessagePatterns, GroceryItem} from '@grocery-booking-api/shared';
 
@@ -49,5 +49,12 @@ export class InventoryController {
     },
   ): Promise<void> {
     return this.inventoryService.releaseInventory(data.orderId, data.items);
+  }
+
+  @EventPattern(MessagePatterns.ADMIN_UPDATE_INVENTORY)
+  async syncFromAdmin(
+    @Payload() data: GroceryItem | {id: string; deleted: boolean},
+  ): Promise<void> {
+    return this.inventoryService.syncItemFromAdmin(data);
   }
 }

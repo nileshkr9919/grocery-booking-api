@@ -1,154 +1,139 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {UserController} from './user.controller';
 import {UserService} from './user.service';
-import {Order, CreateOrderDto, OrderStatus} from '@grocery-booking-api/shared';
+import {User, CreateUserDto, UserRole} from '@grocery-booking-api/shared';
 
 describe('UserController', () => {
   let controller: UserController;
 
   const mockUserService = {
-    getOrders: jest.fn(),
-    getOrder: jest.fn(),
-    createOrder: jest.fn(),
+    create: jest.fn(),
+    findByEmail: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
+
+  const mockUser: User = {
+    id: 'user-1',
+    email: 'test@example.com',
+    password: 'hashed-password',
+    role: UserRole.USER,
+    createdAt: new Date(),
+    updatedAt: new Date(),
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UserController],
-      providers: [
-        {
-          provide: UserService,
-          useValue: mockUserService,
-        },
-      ],
+      providers: [{provide: UserService, useValue: mockUserService}],
     }).compile();
 
     controller = module.get<UserController>(UserController);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
-  describe('getOrders', () => {
-    it('should return all orders for a user', async () => {
-      const userId = '1';
-      const mockOrders: Order[] = [
-        {
-          id: '1',
-          userId: '1',
-          items: [
-            {
-              id: '1',
-              orderId: '1',
-              groceryItemId: '1',
-              quantity: 2,
-              price: 10,
-            },
-          ],
-          totalAmount: 20,
-          status: OrderStatus.PENDING,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
+  describe('createUser', () => {
+    it('should create a new user', async () => {
+      const dto: CreateUserDto = {
+        email: 'test@example.com',
+        password: 'password123',
+        role: UserRole.USER,
+      };
+      mockUserService.create.mockResolvedValue(mockUser);
 
-      mockUserService.getOrders.mockResolvedValue(mockOrders);
+      const result = await controller.createUser(dto);
 
-      const result = await controller.getOrders(userId);
-
-      expect(result).toEqual(mockOrders);
-      expect(mockUserService.getOrders).toHaveBeenCalledWith(userId);
+      expect(result).toEqual(mockUser);
+      expect(mockUserService.create).toHaveBeenCalledWith(dto);
     });
   });
 
-  describe('getOrder', () => {
-    it('should return a specific order', async () => {
-      const userId = '1';
-      const orderId = '1';
-      const mockOrder: Order = {
-        id: '1',
-        userId: '1',
-        items: [
-          {
-            id: '1',
-            orderId: '1',
-            groceryItemId: '1',
-            quantity: 2,
-            price: 10,
-          },
-        ],
-        totalAmount: 20,
-        status: OrderStatus.PENDING,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+  describe('getUser', () => {
+    it('should get user by id when string is passed', async () => {
+      mockUserService.findOne.mockResolvedValue(mockUser);
 
-      mockUserService.getOrder.mockResolvedValue(mockOrder);
+      const result = await controller.getUser('user-1');
 
-      const result = await controller.getOrder({userId, orderId});
-
-      expect(result).toEqual(mockOrder);
-      expect(mockUserService.getOrder).toHaveBeenCalledWith(userId, orderId);
+      expect(result).toEqual(mockUser);
+      expect(mockUserService.findOne).toHaveBeenCalledWith('user-1');
     });
 
-    it('should throw error when order is not found', async () => {
-      const userId = '1';
-      const orderId = '999';
+    it('should get user by email when email is in object', async () => {
+      mockUserService.findByEmail.mockResolvedValue(mockUser);
 
-      mockUserService.getOrder.mockRejectedValue(new Error('Order not found'));
+      const result = await controller.getUser({email: 'test@example.com'});
 
-      await expect(controller.getOrder({userId, orderId})).rejects.toThrow(
-        'Order not found',
+      expect(result).toEqual(mockUser);
+      expect(mockUserService.findByEmail).toHaveBeenCalledWith(
+        'test@example.com',
       );
+    });
+
+    it('should get user by id when id is in object', async () => {
+      mockUserService.findOne.mockResolvedValue(mockUser);
+
+      const result = await controller.getUser({id: 'user-1'});
+
+      expect(result).toEqual(mockUser);
+      expect(mockUserService.findOne).toHaveBeenCalledWith('user-1');
     });
   });
 
-  describe('createOrder', () => {
-    it('should create a new order', async () => {
-      const createOrderDto: CreateOrderDto = {
-        userId: '1',
-        items: [
-          {
-            groceryItemId: '1',
-            quantity: 2,
-            price: 10,
-          },
-        ],
-        totalAmount: 20,
-      };
+  describe('getAllUsers', () => {
+    it('should return all users with default pagination', async () => {
+      const mockUsers = [mockUser];
+      mockUserService.findAll.mockResolvedValue(mockUsers);
 
-      const mockOrder: Order = {
-        id: '1',
-        userId: '1',
-        items: [
-          {
-            id: '1',
-            orderId: '1',
-            groceryItemId: '1',
-            quantity: 2,
-            price: 10,
-          },
-        ],
-        totalAmount: 20,
-        status: OrderStatus.PENDING,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      const result = await controller.getAllUsers();
 
-      mockUserService.createOrder.mockResolvedValue(mockOrder);
+      expect(result).toEqual(mockUsers);
+      expect(mockUserService.findAll).toHaveBeenCalledWith(undefined, undefined);
+    });
 
-      const result = await controller.createOrder(createOrderDto);
+    it('should return users with custom pagination', async () => {
+      const mockUsers = [mockUser];
+      mockUserService.findAll.mockResolvedValue(mockUsers);
 
-      expect(result).toEqual(mockOrder);
-      expect(mockUserService.createOrder).toHaveBeenCalledWith(
-        createOrderDto.userId,
-        createOrderDto.items.map(item => ({
-          ...item,
-          id: '',
-          orderId: '',
-        })),
-      );
+      const result = await controller.getAllUsers({page: 2, limit: 10});
+
+      expect(result).toEqual(mockUsers);
+      expect(mockUserService.findAll).toHaveBeenCalledWith(2, 10);
+    });
+  });
+
+  describe('updateUser', () => {
+    it('should update user', async () => {
+      const updatedUser = {...mockUser, email: 'newemail@example.com'};
+      mockUserService.update.mockResolvedValue(updatedUser);
+
+      const result = await controller.updateUser({
+        id: 'user-1',
+        updates: {email: 'newemail@example.com'},
+      });
+
+      expect(result).toEqual(updatedUser);
+      expect(mockUserService.update).toHaveBeenCalledWith('user-1', {
+        email: 'newemail@example.com',
+      });
+    });
+  });
+
+  describe('deleteUser', () => {
+    it('should delete user', async () => {
+      mockUserService.remove.mockResolvedValue(undefined);
+
+      await controller.deleteUser('user-1');
+
+      expect(mockUserService.remove).toHaveBeenCalledWith('user-1');
     });
   });
 });
