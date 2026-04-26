@@ -7,6 +7,7 @@ export * from './lib/filters';
 export * from './lib/interfaces';
 export * from './lib/logger/logger.config';
 export * from './lib/metrics';
+export * from './lib/payment';
 export * from './lib/redis';
 export * from './lib/saga';
 export * from './lib/strategies';

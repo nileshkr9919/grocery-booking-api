@@ -1,13 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
-
-export interface CacheOptions {
-  ttl?: number;
-  namespace?: string;
-}
+import { ICacheService, CacheOptions } from './cache.service.interface';
 
 @Injectable()
-export class CacheService {
+export class CacheService implements ICacheService {
   private readonly logger = new Logger(CacheService.name);
   private readonly defaultTTL = 604800; // 7 days in seconds
 
@@ -94,8 +90,17 @@ export class CacheService {
   }
 
   async clear(namespace?: string): Promise<void> {
-    this.logger.warn(`Cache clear requested for namespace: ${namespace}`);
-    // Note: Full namespace clear would require SCAN, which is more complex.
-    // For now, applications should explicitly clear known keys.
+    const ns = namespace || 'cache';
+    const pattern = `${ns}:*`;
+    try {
+      const keys = await this.redisService.scan(pattern);
+      if (keys.length > 0) {
+        await Promise.all(keys.map(key => this.redisService.del(key)));
+      }
+      this.logger.debug(`Cleared ${keys.length} keys from namespace: ${ns}`);
+    } catch (error) {
+      this.logger.error(`Failed to clear cache namespace "${ns}": ${error}`);
+      throw error;
+    }
   }
 }
