@@ -4,7 +4,7 @@ import {Repository, MoreThan} from 'typeorm';
 import {
   GroceryItem,
   RedisService,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 
 @Injectable()
 export class InventoryService {

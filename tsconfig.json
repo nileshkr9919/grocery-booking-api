@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "paths": {
-      "@grocery-booking-api/shared": ["./libs/shared/src/index.ts"],
-      "@grocery-booking-api/shared/*": ["./libs/shared/src/*"]
+      "@order-management-api/shared": ["./libs/shared/src/index.ts"],
+      "@order-management-api/shared/*": ["./libs/shared/src/*"]
     }
   }
 }

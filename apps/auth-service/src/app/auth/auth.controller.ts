@@ -1,7 +1,7 @@
 import {Controller} from '@nestjs/common';
 import {MessagePattern, Payload} from '@nestjs/microservices';
 import {AuthService} from './auth.service';
-import {MessagePatterns} from '@grocery-booking-api/shared';
+import {MessagePatterns} from '@order-management-api/shared';
 
 @Controller()
 export class AuthController {

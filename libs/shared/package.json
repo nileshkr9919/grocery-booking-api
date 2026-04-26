@@ -1,5 +1,5 @@
 {
-  "name": "@grocery-booking-api/shared",
+  "name": "@order-management-api/shared",
   "version": "0.0.0",
   "license": "MIT",
   "dependencies": {

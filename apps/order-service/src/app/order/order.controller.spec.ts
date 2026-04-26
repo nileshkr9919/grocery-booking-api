@@ -1,7 +1,7 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {OrderController} from './order.controller';
 import {OrderService} from './order.service';
-import {OrderStatus, MessagePatterns} from '@grocery-booking-api/shared';
+import {OrderStatus, MessagePatterns} from '@order-management-api/shared';
 
 describe('OrderController', () => {
   let controller: OrderController;

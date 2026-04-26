@@ -3,7 +3,7 @@ import {getRepositoryToken} from '@nestjs/typeorm';
 import {NotFoundException} from '@nestjs/common';
 import {of} from 'rxjs';
 import {InventoryService} from './inventory.service';
-import {GroceryItem, RedisService} from '@grocery-booking-api/shared';
+import {GroceryItem, RedisService} from '@order-management-api/shared';
 
 describe('InventoryService', () => {
   let service: InventoryService;

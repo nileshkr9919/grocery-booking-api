@@ -2,7 +2,7 @@ import {Test, TestingModule} from '@nestjs/testing';
 import {HttpException} from '@nestjs/common';
 import {of, throwError} from 'rxjs';
 import {AppService} from './app.service';
-import {ClientStrategyFactory} from '@grocery-booking-api/shared';
+import {ClientStrategyFactory} from '@order-management-api/shared';
 
 describe('AppService', () => {
   let service: AppService;

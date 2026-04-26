@@ -1,7 +1,7 @@
 import {Controller} from '@nestjs/common';
 import {MessagePattern, EventPattern, Payload} from '@nestjs/microservices';
 import {InventoryService} from './inventory.service';
-import {MessagePatterns, GroceryItem} from '@grocery-booking-api/shared';
+import {MessagePatterns, GroceryItem} from '@order-management-api/shared';
 
 @Controller()
 export class InventoryController {

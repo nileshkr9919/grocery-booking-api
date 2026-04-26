@@ -6,7 +6,7 @@ import {
   OrderSagaData,
   OrderStatus,
   MessagePatterns,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 
 describe('OrderSaga', () => {
   let saga: OrderSaga;

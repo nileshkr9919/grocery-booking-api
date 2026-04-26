@@ -12,7 +12,7 @@ import {
   redisConfig,
   pinoLoggerConfig,
   MetricsModule,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 
 @Module({

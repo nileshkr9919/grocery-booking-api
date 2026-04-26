@@ -341,7 +341,7 @@ apps/
 │           └── inventory.service.ts   # check/reserve/release + caching
 │
 libs/
-└── shared/                      # Shared library (@grocery-booking-api/shared)
+└── shared/                      # Shared library (@order-management-api/shared)
     └── src/lib/
         ├── decorators/          # @Public(), @Roles()
         ├── dtos/                # CreateUserDto, CreateOrderDto, etc.

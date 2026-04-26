@@ -6,7 +6,7 @@ import {ThrottlerModule, ThrottlerGuard} from '@nestjs/throttler';
 import {ThrottlerStorageRedisService} from '@nest-lab/throttler-storage-redis';
 import {LoggerModule} from 'nestjs-pino';
 import {PrometheusModule} from '@willsoto/nestjs-prometheus';
-import {RedisModule, pinoLoggerConfig} from '@grocery-booking-api/shared';
+import {RedisModule, pinoLoggerConfig} from '@order-management-api/shared';
 import Redis from 'ioredis';
 import {Request} from 'express';
 import {AppController} from './app.controller';
@@ -16,12 +16,12 @@ import {RolesGuard} from './guards/roles.guard';
 import {CorrelationIdInterceptor} from './interceptors/correlation-id.interceptor';
 import {HealthModule} from './health/health.module';
 import configuration from '../config/configuration';
-import {ClientStrategyFactory} from '@grocery-booking-api/shared';
-import {AuthClientStrategy} from '@grocery-booking-api/shared';
-import {AdminClientStrategy} from '@grocery-booking-api/shared';
-import {UserClientStrategy} from '@grocery-booking-api/shared';
-import {OrderClientStrategy} from '@grocery-booking-api/shared';
-import {InventoryClientStrategy} from '@grocery-booking-api/shared';
+import {ClientStrategyFactory} from '@order-management-api/shared';
+import {AuthClientStrategy} from '@order-management-api/shared';
+import {AdminClientStrategy} from '@order-management-api/shared';
+import {UserClientStrategy} from '@order-management-api/shared';
+import {OrderClientStrategy} from '@order-management-api/shared';
+import {InventoryClientStrategy} from '@order-management-api/shared';
 
 @Module({
   imports: [

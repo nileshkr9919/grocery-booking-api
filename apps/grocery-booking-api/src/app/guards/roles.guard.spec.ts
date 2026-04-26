@@ -2,7 +2,7 @@ import {Test, TestingModule} from '@nestjs/testing';
 import {ExecutionContext} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
 import {RolesGuard} from './roles.guard';
-import {UserRole} from '@grocery-booking-api/shared';
+import {UserRole} from '@order-management-api/shared';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;

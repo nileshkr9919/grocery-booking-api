@@ -1,9 +1,9 @@
 import {Injectable, Inject, NotFoundException} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {Repository} from 'typeorm';
-import {GroceryItem} from '@grocery-booking-api/shared';
+import {GroceryItem} from '@order-management-api/shared';
 import {ClientProxy} from '@nestjs/microservices';
-import {MessagePatterns} from '@grocery-booking-api/shared';
+import {MessagePatterns} from '@order-management-api/shared';
 
 @Injectable()
 export class AdminService {

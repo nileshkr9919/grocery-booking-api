@@ -13,7 +13,7 @@ import {
   CreateGroceryItemDto,
   UpdateGroceryItemDto,
   UpdateInventoryDto,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 
 @Controller()
 export class AppController {

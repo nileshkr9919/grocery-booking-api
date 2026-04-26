@@ -11,7 +11,7 @@ import {
   OrderSagaData,
   OrderStatus,
   RedisService,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 
 @Injectable()

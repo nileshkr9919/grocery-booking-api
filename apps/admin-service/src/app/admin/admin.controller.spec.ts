@@ -1,7 +1,7 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {AdminController} from './admin.controller';
 import {AdminService} from './admin.service';
-import {GroceryItem} from '@grocery-booking-api/shared';
+import {GroceryItem} from '@order-management-api/shared';
 
 describe('AdminController', () => {
   let controller: AdminController;

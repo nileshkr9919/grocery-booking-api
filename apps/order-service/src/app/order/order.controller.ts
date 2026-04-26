@@ -5,7 +5,7 @@ import {
   CreateOrderDto,
   UpdateOrderStatusDto,
   MessagePatterns,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 import {v4 as uuidv4} from 'uuid';
 
 @Controller()

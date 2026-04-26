@@ -5,7 +5,7 @@ import {
   GroceryItem,
   RedisService,
   MessagePatterns,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 import {AdminService} from './admin.service';
 
 describe('AdminService', () => {

@@ -1,8 +1,8 @@
 import {Controller} from '@nestjs/common';
 import {MessagePattern, Payload} from '@nestjs/microservices';
 import {AdminService} from './admin.service';
-import {MessagePatterns} from '@grocery-booking-api/shared';
-import {GroceryItem} from '@grocery-booking-api/shared';
+import {MessagePatterns} from '@order-management-api/shared';
+import {GroceryItem} from '@order-management-api/shared';
 
 @Controller()
 export class AdminController {

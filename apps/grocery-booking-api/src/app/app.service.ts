@@ -1,7 +1,7 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
-import { ClientStrategyFactory } from '@grocery-booking-api/shared';
+import { ClientStrategyFactory } from '@order-management-api/shared';
 
 @Injectable()
 export class AppService {

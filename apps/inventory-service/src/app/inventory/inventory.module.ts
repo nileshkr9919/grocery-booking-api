@@ -4,7 +4,7 @@ import {ConfigModule, ConfigService} from '@nestjs/config';
 import {LoggerModule} from 'nestjs-pino';
 import {InventoryController} from './inventory.controller';
 import {InventoryService} from './inventory.service';
-import {RedisModule, GroceryItem, pinoLoggerConfig, MetricsModule} from '@grocery-booking-api/shared';
+import {RedisModule, GroceryItem, pinoLoggerConfig, MetricsModule} from '@order-management-api/shared';
 import {ClientsModule, Transport} from '@nestjs/microservices';
 
 @Module({

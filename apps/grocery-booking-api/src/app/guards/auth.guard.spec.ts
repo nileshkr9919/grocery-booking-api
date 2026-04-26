@@ -3,7 +3,7 @@ import {ExecutionContext, UnauthorizedException} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
 import {of, throwError} from 'rxjs';
 import {AuthGuard} from './auth.guard';
-import {RedisService} from '@grocery-booking-api/shared';
+import {RedisService} from '@order-management-api/shared';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;

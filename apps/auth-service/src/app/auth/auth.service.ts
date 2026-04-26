@@ -1,10 +1,10 @@
 import {Injectable, Inject, UnauthorizedException} from '@nestjs/common';
-import {JwtPayloadDto} from '@grocery-booking-api/shared';
+import {JwtPayloadDto} from '@order-management-api/shared';
 import {ClientProxy} from '@nestjs/microservices';
 import {JwtService} from '@nestjs/jwt';
-import {RedisService} from '@grocery-booking-api/shared';
+import {RedisService} from '@order-management-api/shared';
 import * as bcrypt from 'bcryptjs';
-import {MessagePatterns} from '@grocery-booking-api/shared';
+import {MessagePatterns} from '@order-management-api/shared';
 import {lastValueFrom, timeout} from 'rxjs';
 
 export interface TokenValidationResponse {

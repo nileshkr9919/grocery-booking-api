@@ -2,11 +2,11 @@ import {Test, TestingModule} from '@nestjs/testing';
 import {getRepositoryToken} from '@nestjs/typeorm';
 import {Repository} from 'typeorm';
 import {OrderService} from './order.service';
-import {Order, OrderStatus} from '@grocery-booking-api/shared';
+import {Order, OrderStatus} from '@order-management-api/shared';
 import {of} from 'rxjs';
 import {NotFoundException} from '@nestjs/common';
 import {OrderSaga} from './sagas/order.saga';
-import {RedisService} from '@grocery-booking-api/shared';
+import {RedisService} from '@order-management-api/shared';
 
 // Mock crypto module
 jest.mock('crypto', () => ({

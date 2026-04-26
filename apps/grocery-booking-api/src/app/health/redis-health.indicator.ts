@@ -1,6 +1,6 @@
 import {Injectable} from '@nestjs/common';
 import {HealthIndicator, HealthIndicatorResult} from '@nestjs/terminus';
-import {RedisService} from '@grocery-booking-api/shared';
+import {RedisService} from '@order-management-api/shared';
 
 @Injectable()
 export class RedisHealthIndicator extends HealthIndicator {

@@ -1,7 +1,7 @@
 import {Injectable, CanActivate, ExecutionContext} from '@nestjs/common';
 import {Reflector} from '@nestjs/core';
-import {ROLES_KEY} from '@grocery-booking-api/shared';
-import {UserRole} from '@grocery-booking-api/shared';
+import {ROLES_KEY} from '@order-management-api/shared';
+import {UserRole} from '@order-management-api/shared';
 
 @Injectable()
 export class RolesGuard implements CanActivate {

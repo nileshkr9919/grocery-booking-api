@@ -4,7 +4,7 @@ import {
   HealthCheckService,
   MemoryHealthIndicator,
 } from '@nestjs/terminus';
-import {Public} from '@grocery-booking-api/shared';
+import {Public} from '@order-management-api/shared';
 import {RedisHealthIndicator} from './redis-health.indicator';
 
 @Controller('health')

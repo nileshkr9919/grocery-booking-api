@@ -4,7 +4,7 @@ import {LoggerModule} from 'nestjs-pino';
 import {JwtModule} from '@nestjs/jwt';
 import {AuthController} from './auth.controller';
 import {AuthService} from './auth.service';
-import {RedisModule, redisConfig, pinoLoggerConfig} from '@grocery-booking-api/shared';
+import {RedisModule, redisConfig, pinoLoggerConfig} from '@order-management-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 
 @Module({

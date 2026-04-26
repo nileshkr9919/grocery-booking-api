@@ -3,7 +3,7 @@ import {UnauthorizedException} from '@nestjs/common';
 import {JwtService} from '@nestjs/jwt';
 import {of} from 'rxjs';
 import {AuthService} from './auth.service';
-import {RedisService, MessagePatterns} from '@grocery-booking-api/shared';
+import {RedisService, MessagePatterns} from '@order-management-api/shared';
 import * as bcrypt from 'bcryptjs';
 
 describe('AuthService', () => {

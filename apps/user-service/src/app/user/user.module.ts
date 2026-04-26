@@ -8,7 +8,7 @@ import {
   User,
   RedisModule,
   pinoLoggerConfig,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 
 @Module({
   imports: [

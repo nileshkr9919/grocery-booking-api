@@ -16,7 +16,7 @@
     "baseUrl": ".",
     "paths": {
       "@saga/core": ["libs/saga-core/src/index.ts"],
-      "@grocery-booking-api/shared": ["libs/shared/src/index.ts"]
+      "@order-management-api/shared": ["libs/shared/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

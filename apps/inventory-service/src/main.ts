@@ -1,11 +1,11 @@
-import {initTracing} from '@grocery-booking-api/shared';
+import {initTracing} from '@order-management-api/shared';
 initTracing(process.env['OTEL_SERVICE_NAME'] ?? 'inventory-service');
 
 import {NestFactory} from '@nestjs/core';
 import {Transport} from '@nestjs/microservices';
 import {InventoryModule} from './app/inventory/inventory.module';
 import {Logger} from 'nestjs-pino';
-import {RpcExceptionFilter} from '@grocery-booking-api/shared';
+import {RpcExceptionFilter} from '@order-management-api/shared';
 
 async function bootstrap() {
   const app = await NestFactory.createMicroservice(InventoryModule, {

@@ -6,7 +6,7 @@ import {of, throwError} from 'rxjs';
 import {register} from 'prom-client';
 import {AppModule} from '../app/app.module';
 import {HttpExceptionFilter} from '../app/filters/http-exception.filter';
-import {REDIS_CLIENT, RedisService} from '@grocery-booking-api/shared';
+import {REDIS_CLIENT, RedisService} from '@order-management-api/shared';
 
 // ─── Token constants ─────────────────────────────────────────────────────────
 const USER_TOKEN = 'valid-user-token';

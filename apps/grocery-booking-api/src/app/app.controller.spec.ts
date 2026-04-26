@@ -10,7 +10,7 @@ import {
   CreateGroceryItemDto,
   UpdateGroceryItemDto,
   UpdateInventoryDto,
-} from '@grocery-booking-api/shared';
+} from '@order-management-api/shared';
 
 describe('AppController', () => {
   let controller: AppController;

@@ -8,7 +8,7 @@ import {
 import {ClientProxy} from '@nestjs/microservices';
 import {Request} from 'express';
 import {firstValueFrom, timeout} from 'rxjs';
-import {MessagePatterns, IS_PUBLIC_KEY, RedisService} from '@grocery-booking-api/shared';
+import {MessagePatterns, IS_PUBLIC_KEY, RedisService} from '@order-management-api/shared';
 import {Reflector} from '@nestjs/core';
 
 interface TokenValidationResponse {
