@@ -13,7 +13,9 @@ import {
   CreateGroceryItemDto,
   UpdateGroceryItemDto,
   UpdateInventoryDto,
+  AddToCartDto,
 } from '@order-management-api/shared';
+import {v4 as uuidv4} from 'uuid';
 
 @Controller()
 export class AppController {
@@ -135,6 +137,83 @@ export class AppController {
         id: itemId,
         quantity: inventoryData.quantity,
       },
+    );
+  }
+
+  // Cart endpoints
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Get('cart')
+  async getCart(@Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest(
+      'cart',
+      MessagePatterns.CART_GET,
+      {userId: user.userId},
+    );
+  }
+
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Post('cart/items')
+  async addToCart(@Body() dto: AddToCartDto, @Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest(
+      'cart',
+      MessagePatterns.CART_ADD_ITEM,
+      {userId: user.userId, ...dto},
+    );
+  }
+
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Delete('cart/items/:groceryItemId')
+  async removeFromCart(
+    @Param('groceryItemId') groceryItemId: string,
+    @Req() req: Request,
+  ) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest(
+      'cart',
+      MessagePatterns.CART_REMOVE_ITEM,
+      {userId: user.userId, groceryItemId},
+    );
+  }
+
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Delete('cart')
+  async clearCart(@Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest(
+      'cart',
+      MessagePatterns.CART_CLEAR,
+      {userId: user.userId},
+    );
+  }
+
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Post('cart/checkout')
+  async checkout(@Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    const idempotencyKey = uuidv4();
+    return this.appService.forwardRequest(
+      'cart',
+      MessagePatterns.CART_CHECKOUT,
+      {userId: user.userId, idempotencyKey},
+    );
+  }
+
+  @SkipThrottle()
+  @Roles(UserRole.USER, UserRole.ADMIN)
+  @Post('orders/:orderId/pay')
+  async payOrder(@Param('orderId') orderId: string, @Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string};
+    return this.appService.forwardRequest(
+      'order',
+      MessagePatterns.ORDER_PAY,
+      {orderId, userId: user.userId},
     );
   }
 

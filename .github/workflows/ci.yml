@@ -39,6 +39,7 @@ jobs:
           - admin-service
           - order-service
           - inventory-service
+          - cart-service
           - grocery-booking-api
     steps:
       - uses: actions/checkout@v4

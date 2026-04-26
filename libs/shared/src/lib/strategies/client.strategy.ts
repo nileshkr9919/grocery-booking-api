@@ -49,3 +49,12 @@ export class InventoryClientStrategy implements ClientStrategy {
     return this.client;
   }
 }
+
+@Injectable()
+export class CartClientStrategy implements ClientStrategy {
+  constructor(@Inject('CART_SERVICE') private readonly client: ClientProxy) { }
+
+  getClient(): ClientProxy {
+    return this.client;
+  }
+}

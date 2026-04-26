@@ -22,6 +22,7 @@ import {AdminClientStrategy} from '@order-management-api/shared';
 import {UserClientStrategy} from '@order-management-api/shared';
 import {OrderClientStrategy} from '@order-management-api/shared';
 import {InventoryClientStrategy} from '@order-management-api/shared';
+import {CartClientStrategy} from '@order-management-api/shared';
 
 @Module({
   imports: [
@@ -103,6 +104,16 @@ import {InventoryClientStrategy} from '@order-management-api/shared';
           db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
         },
       },
+      {
+        name: 'CART_SERVICE',
+        transport: Transport.REDIS,
+        options: {
+          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
+          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
+          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
+        },
+      },
     ]),
   ],
   controllers: [AppController],
@@ -138,6 +149,7 @@ import {InventoryClientStrategy} from '@order-management-api/shared';
     UserClientStrategy,
     OrderClientStrategy,
     InventoryClientStrategy,
+    CartClientStrategy,
   ],
 })
 export class AppModule { }

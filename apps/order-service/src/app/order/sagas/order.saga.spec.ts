@@ -54,14 +54,13 @@ describe('OrderSaga', () => {
   });
 
   describe('startOrderSaga — success path', () => {
-    it('should return completed saga result with sagaId and paymentId', async () => {
+    it('should return awaiting payment saga result with sagaId', async () => {
       mockInventoryClient.send.mockReturnValue(of({ success: true }));
 
       const result = await saga.startOrderSaga(mockSagaData);
 
       expect(result.status).toBe('COMPLETED');
-      expect(result.data.status).toBe(OrderStatus.COMPLETED);
-      expect(result.data.paymentId).toBe(`dummy-payment-${mockSagaData.orderId}`);
+      expect(result.data.status).toBe(OrderStatus.AWAITING_PAYMENT);
       expect(result.sagaId).toBeDefined();
     });
 

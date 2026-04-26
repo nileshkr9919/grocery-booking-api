@@ -37,6 +37,14 @@ export enum MessagePatterns {
   ORDER_PROCESS = 'order:process',
   ORDER_COMPLETE = 'order:complete',
   ORDER_FAIL = 'order:fail',
+  ORDER_PAY = 'order:pay',
+
+  // Cart Events
+  CART_ADD_ITEM = 'cart:item:add',
+  CART_REMOVE_ITEM = 'cart:item:remove',
+  CART_GET = 'cart:get',
+  CART_CLEAR = 'cart:clear',
+  CART_CHECKOUT = 'cart:checkout',
 
   // Inventory Events
   INVENTORY_CHECK = 'inventory:check',

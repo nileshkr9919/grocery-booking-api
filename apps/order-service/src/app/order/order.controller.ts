@@ -35,4 +35,9 @@ export class OrderController {
   async updateOrderStatus(@Payload() data: UpdateOrderStatusDto) {
     return this.orderService.updateOrderStatus(data.orderId, data.status);
   }
+
+  @MessagePattern(MessagePatterns.ORDER_PAY)
+  async payOrder(@Payload() data: {orderId: string; userId: string}) {
+    return this.orderService.pay(data.orderId, data.userId);
+  }
 }

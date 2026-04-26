@@ -5,6 +5,7 @@ import {AdminClientStrategy} from './client.strategy';
 import {UserClientStrategy} from './client.strategy';
 import {OrderClientStrategy} from './client.strategy';
 import {InventoryClientStrategy} from './client.strategy';
+import {CartClientStrategy} from './client.strategy';
 
 @Injectable()
 export class ClientStrategyFactory {
@@ -16,6 +17,7 @@ export class ClientStrategyFactory {
     private readonly userStrategy: UserClientStrategy,
     private readonly orderStrategy: OrderClientStrategy,
     private readonly inventoryStrategy: InventoryClientStrategy,
+    private readonly cartStrategy: CartClientStrategy,
   ) {
     this.strategies = new Map<string, ClientStrategy>([
       ['auth', this.authStrategy],
@@ -23,6 +25,7 @@ export class ClientStrategyFactory {
       ['user', this.userStrategy],
       ['order', this.orderStrategy],
       ['inventory', this.inventoryStrategy],
+      ['cart', this.cartStrategy],
     ]);
   }
 

@@ -67,40 +67,14 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
               throw new Error('Inventory reservation failed');
             }
 
-            return sagaData;
+            return {
+              ...sagaData,
+              status: OrderStatus.AWAITING_PAYMENT,
+            };
           },
           compensate: async sagaData => {
             this.logger.debug(
               `Releasing inventory for order ${sagaData.orderId}`,
-            );
-            await firstValueFrom(
-              this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
-                orderId: sagaData.orderId,
-                items: sagaData.items,
-              }).pipe(timeout(10000)),
-            );
-          },
-        },
-        {
-          name: 'PROCESS_PAYMENT',
-          execute: async sagaData => {
-            this.logger.debug(
-              `Processing payment for order ${sagaData.orderId}`,
-            );
-            const dummyPaymentResult = {
-              success: true,
-              paymentId: `dummy-payment-${sagaData.orderId}`,
-            };
-
-            return {
-              ...sagaData,
-              paymentId: dummyPaymentResult.paymentId,
-              status: OrderStatus.COMPLETED,
-            };
-          },
-          compensate: async sagaData => {
-            this.logger.debug(
-              `Releasing inventory due to payment failure for order ${sagaData.orderId}`,
             );
             await firstValueFrom(
               this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {

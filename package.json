@@ -14,6 +14,7 @@
     "test:order": "nx test order-service",
     "test:inventory": "nx test inventory-service",
     "test:admin": "nx test admin-service",
+    "test:cart": "nx test cart-service",
     "test:gateway": "nx test grocery-booking-api",
     "coverage:saga": "c8 --reporter=html --reporter=text jest --config libs/saga-core/jest.config.ts",
     "coverage:open": "open coverage/index.html",
@@ -23,6 +24,7 @@
     "build:order": "nx build order-service --configuration=production",
     "build:inventory": "nx build inventory-service --configuration=production",
     "build:admin": "nx build admin-service --configuration=production",
+    "build:cart": "nx build cart-service --configuration=production",
     "build:gateway": "nx build grocery-booking-api --configuration=production",
     "start:all": "nx run-many --target=serve --all",
     "start:auth": "nx serve auth-service",
@@ -30,6 +32,7 @@
     "start:order": "nx serve order-service",
     "start:inventory": "nx serve inventory-service",
     "start:admin": "nx serve admin-service",
+    "start:cart": "nx serve cart-service",
     "start:gateway": "nx serve grocery-booking-api"
   },
   "private": true,

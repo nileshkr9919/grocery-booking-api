@@ -2,9 +2,12 @@ import {Module, Logger} from '@nestjs/common';
 import {LoggerModule} from 'nestjs-pino';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
+import {ScheduleModule} from '@nestjs/schedule';
 import {OrderController} from './order.controller';
 import {OrderService} from './order.service';
 import {OrderSaga} from './sagas/order.saga';
+import {PaymentSaga} from './sagas/payment.saga';
+import {OrderCleanupService} from './order.cleanup.service';
 import {
   Order,
   OrderItem,
@@ -21,6 +24,7 @@ import {ClientsModule} from '@nestjs/microservices';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -51,7 +55,7 @@ import {ClientsModule} from '@nestjs/microservices';
     MetricsModule,
   ],
   controllers: [OrderController],
-  providers: [OrderService, OrderSaga, Logger],
-  exports: [OrderService, OrderSaga],
+  providers: [OrderService, OrderSaga, PaymentSaga, OrderCleanupService, Logger],
+  exports: [OrderService, OrderSaga, PaymentSaga],
 })
 export class OrderModule {}

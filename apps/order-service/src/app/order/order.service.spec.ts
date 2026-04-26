@@ -4,8 +4,9 @@ import {Repository} from 'typeorm';
 import {OrderService} from './order.service';
 import {Order, OrderStatus} from '@order-management-api/shared';
 import {of} from 'rxjs';
-import {NotFoundException} from '@nestjs/common';
+import {NotFoundException, BadRequestException} from '@nestjs/common';
 import {OrderSaga} from './sagas/order.saga';
+import {PaymentSaga} from './sagas/payment.saga';
 import {RedisService} from '@order-management-api/shared';
 
 // Mock crypto module
@@ -22,6 +23,7 @@ describe('OrderService', () => {
   let service: OrderService;
   let orderRepository: Repository<Order>;
   let orderSaga: OrderSaga;
+  let paymentSaga: PaymentSaga;
   let redisService: RedisService;
 
   const mockOrder = {
@@ -49,7 +51,7 @@ describe('OrderService', () => {
           provide: getRepositoryToken(Order),
           useValue: {
             find: jest.fn().mockResolvedValue([mockOrder]),
-            findOne: jest.fn().mockResolvedValue(mockOrder),
+            findOne: jest.fn(),
             save: jest.fn().mockImplementation(order => {
               if (order.status === OrderStatus.PENDING) {
                 return Promise.resolve(mockOrder);
@@ -78,6 +80,23 @@ describe('OrderService', () => {
           },
         },
         {
+          provide: PaymentSaga,
+          useValue: {
+            startPaymentSaga: jest.fn().mockImplementation(data =>
+              Promise.resolve({
+                sagaId: 'test-payment-saga-id',
+                data: {
+                  ...data,
+                  status: OrderStatus.COMPLETED,
+                  paymentId: `payment-${data.orderId}-${Date.now()}`,
+                },
+                status: 'COMPLETED',
+              }),
+            ),
+            getSagaStateById: jest.fn(),
+          },
+        },
+        {
           provide: RedisService,
           useValue: {
             get: jest.fn(),
@@ -91,6 +110,7 @@ describe('OrderService', () => {
     service = module.get<OrderService>(OrderService);
     orderRepository = module.get<Repository<Order>>(getRepositoryToken(Order));
     orderSaga = module.get<OrderSaga>(OrderSaga);
+    paymentSaga = module.get<PaymentSaga>(PaymentSaga);
     redisService = module.get<RedisService>(RedisService);
   });
 
@@ -321,5 +341,67 @@ describe('OrderService', () => {
         NotFoundException,
       );
     });
+  });
+
+  describe('pay', () => {
+    const awaitingPaymentOrder = {
+      ...mockOrder,
+      status: OrderStatus.AWAITING_PAYMENT,
+    };
+
+    beforeEach(() => {
+      // Default mock for findOne in pay() tests
+      jest.spyOn(orderRepository, 'findOne').mockResolvedValue(awaitingPaymentOrder);
+    });
+
+    it('should process payment and update order to COMPLETED', async () => {
+      const orderId = '1';
+      const userId = '1';
+      const completedOrder = {...awaitingPaymentOrder, status: OrderStatus.COMPLETED};
+
+      jest.spyOn(orderRepository, 'save').mockResolvedValue(completedOrder);
+      jest.spyOn(paymentSaga, 'startPaymentSaga').mockResolvedValue({
+        sagaId: 'test-saga-id',
+        data: {
+          orderId,
+          userId,
+          items: awaitingPaymentOrder.items.map(item => ({
+            itemId: item.groceryItemId,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+          status: OrderStatus.COMPLETED,
+          paymentId: 'payment-1-123456',
+        },
+        status: 'COMPLETED',
+      });
+
+      const result = await service.pay(orderId, userId);
+
+      expect(result.status).toBe(OrderStatus.COMPLETED);
+      expect(paymentSaga.startPaymentSaga).toHaveBeenCalled();
+      expect(orderRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({status: OrderStatus.COMPLETED}),
+      );
+    });
+
+    it('should throw NotFoundException when order not found', async () => {
+      jest.spyOn(orderRepository, 'findOne').mockResolvedValue(null);
+
+      await expect(service.pay('999', '1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw BadRequestException when user is not authorized', async () => {
+      await expect(service.pay('1', 'different-user')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should throw BadRequestException when order is not awaiting payment', async () => {
+      jest.spyOn(orderRepository, 'findOne').mockResolvedValue(mockOrder);
+
+      await expect(service.pay('1', '1')).rejects.toThrow(BadRequestException);
+    });
+
   });
 });
