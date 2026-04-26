@@ -1,1 +1,1 @@
-export { BaseSaga } from '@saga/core';
+export { SagaRedisStateService } from './saga-redis-state.service';

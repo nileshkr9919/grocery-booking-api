@@ -55,4 +55,21 @@ export class RedisService {
   async ping(): Promise<string> {
     return this.redisClient.ping();
   }
+
+  async scan(pattern: string): Promise<string[]> {
+    const keys: string[] = [];
+    let cursor = '0';
+    do {
+      const [nextCursor, batchKeys] = await this.redisClient.scan(
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        100,
+      );
+      keys.push(...batchKeys);
+      cursor = nextCursor;
+    } while (cursor !== '0');
+    return keys;
+  }
 }
