@@ -15,6 +15,8 @@ import {
   redisConfig,
   pinoLoggerConfig,
   MetricsModule,
+  SagaRedisStateService,
+  StubPaymentProvider,
 } from '@order-management-api/shared';
 import {ClientsModule} from '@nestjs/microservices';
 
@@ -46,16 +48,23 @@ import {ClientsModule} from '@nestjs/microservices';
         name: 'INVENTORY_SERVICE',
         ...redisConfig,
       },
-      {
-        name: 'ORDER_SERVICE',
-        ...redisConfig,
-      },
     ]),
     RedisModule,
     MetricsModule,
   ],
   controllers: [OrderController],
-  providers: [OrderService, OrderSaga, PaymentSaga, OrderCleanupService, Logger],
-  exports: [OrderService, OrderSaga, PaymentSaga],
+  providers: [
+    OrderService,
+    OrderSaga,
+    PaymentSaga,
+    OrderCleanupService,
+    SagaRedisStateService,
+    {
+      provide: 'PAYMENT_PROVIDER',
+      useClass: StubPaymentProvider,
+    },
+    Logger,
+  ],
+  exports: [OrderService, OrderSaga, PaymentSaga, SagaRedisStateService],
 })
 export class OrderModule {}

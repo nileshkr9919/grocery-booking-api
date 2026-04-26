@@ -10,7 +10,7 @@ import {
   MessagePatterns,
   OrderSagaData,
   OrderStatus,
-  RedisService,
+  SagaRedisStateService,
 } from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 
@@ -19,29 +19,24 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
   constructor(
     @Inject('INVENTORY_SERVICE')
     private readonly inventoryClient: ClientProxy,
-    private readonly redisService: RedisService,
+    private readonly sagaStateService: SagaRedisStateService,
   ) {
     super('ORDER_SAGA', { ttlSeconds: 86400 });
   }
 
   protected async onSaveState(
     state: SagaState<OrderSagaData>,
-    ttl: number,
   ): Promise<void> {
-    await this.redisService.set(
-      `saga:ORDER_SAGA:${state.sagaId}:state`,
-      JSON.stringify(state),
-      ttl,
-    );
+    await this.sagaStateService.saveState('ORDER_SAGA', state.sagaId, state);
   }
 
   protected async onLoadState(
     sagaId: string,
   ): Promise<SagaState<OrderSagaData> | null> {
-    const raw = await this.redisService.get(
-      `saga:ORDER_SAGA:${sagaId}:state`,
+    return this.sagaStateService.loadState<SagaState<OrderSagaData>>(
+      'ORDER_SAGA',
+      sagaId,
     );
-    return raw ? JSON.parse(raw) : null;
   }
 
   async startOrderSaga(

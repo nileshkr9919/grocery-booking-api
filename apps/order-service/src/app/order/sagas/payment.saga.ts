@@ -9,7 +9,8 @@ import {
 import {
   MessagePatterns,
   OrderStatus,
-  RedisService,
+  SagaRedisStateService,
+  IPaymentProvider,
 } from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 
@@ -26,29 +27,26 @@ export class PaymentSaga extends BaseSaga<PaymentSagaData> {
   constructor(
     @Inject('INVENTORY_SERVICE')
     private readonly inventoryClient: ClientProxy,
-    private readonly redisService: RedisService,
+    private readonly sagaStateService: SagaRedisStateService,
+    @Inject('PAYMENT_PROVIDER')
+    private readonly paymentProvider: IPaymentProvider,
   ) {
     super('PAYMENT_SAGA', { ttlSeconds: 86400 });
   }
 
   protected async onSaveState(
     state: SagaState<PaymentSagaData>,
-    ttl: number,
   ): Promise<void> {
-    await this.redisService.set(
-      `saga:PAYMENT_SAGA:${state.sagaId}:state`,
-      JSON.stringify(state),
-      ttl,
-    );
+    await this.sagaStateService.saveState('PAYMENT_SAGA', state.sagaId, state);
   }
 
   protected async onLoadState(
     sagaId: string,
   ): Promise<SagaState<PaymentSagaData> | null> {
-    const raw = await this.redisService.get(
-      `saga:PAYMENT_SAGA:${sagaId}:state`,
+    return this.sagaStateService.loadState<SagaState<PaymentSagaData>>(
+      'PAYMENT_SAGA',
+      sagaId,
     );
-    return raw ? JSON.parse(raw) : null;
   }
 
   async startPaymentSaga(
@@ -61,11 +59,18 @@ export class PaymentSaga extends BaseSaga<PaymentSagaData> {
           name: 'PROCESS_PAYMENT',
           execute: async sagaData => {
             this.logger.debug(`Processing payment for order ${sagaData.orderId}`);
-            // Stubbed payment provider call — always succeeds for now
-            const paymentId = `payment-${sagaData.orderId}-${Date.now()}`;
+            const amount = sagaData.items.reduce(
+              (total, item) => total + item.price * item.quantity,
+              0,
+            );
+            const result = await this.paymentProvider.processPayment(
+              sagaData.orderId,
+              amount,
+              'USD',
+            );
             return {
               ...sagaData,
-              paymentId,
+              paymentId: result.paymentId,
             };
           },
           compensate: async sagaData => {
