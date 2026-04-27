@@ -1,7 +1,6 @@
-import {Injectable, NotFoundException, Logger, BadRequestException, Inject} from '@nestjs/common';
+import {Injectable, NotFoundException, Logger, BadRequestException, ForbiddenException} from '@nestjs/common';
 import {InjectRepository} from '@nestjs/typeorm';
 import {Repository} from 'typeorm';
-import {ClientProxy} from '@nestjs/microservices';
 import {OrderSaga} from './sagas/order.saga';
 import {PaymentSaga} from './sagas/payment.saga';
 import {
@@ -11,9 +10,7 @@ import {
   OrderItem,
   OrderSagaData,
   RedisService,
-  MessagePatterns,
 } from '@order-management-api/shared';
-import {firstValueFrom, timeout} from 'rxjs';
 
 @Injectable()
 export class OrderService {
@@ -25,8 +22,6 @@ export class OrderService {
     private readonly orderSaga: OrderSaga,
     private readonly paymentSaga: PaymentSaga,
     private readonly redisService: RedisService,
-    @Inject('INVENTORY_SERVICE')
-    private readonly inventoryClient: ClientProxy,
   ) {}
 
   async processOrder(
@@ -153,45 +148,61 @@ export class OrderService {
     return this.orderSaga.getSagaStateById(sagaId);
   }
 
+  private validateOrderExists(order: Order | null, orderId: string): void {
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found`);
+    }
+  }
+
+  private validateUserAuthorization(order: Order, userId: string): void {
+    if (order.userId !== userId) {
+      throw new ForbiddenException(
+        'User is not authorized to pay for this order',
+      );
+    }
+  }
+
+  private validateOrderAwaitingPayment(order: Order): void {
+    if (order.status !== OrderStatus.AWAITING_PAYMENT) {
+      throw new BadRequestException(
+        'Order is not awaiting payment',
+      );
+    }
+  }
+
+  private buildPaymentSagaData(orderId: string, userId: string, order: Order) {
+    return {
+      orderId,
+      userId,
+      items: order.items.map(item => ({
+        itemId: item.groceryItemId,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+      status: order.status,
+    };
+  }
+
   async pay(orderId: string, userId: string): Promise<Order> {
     const order = await this.orderRepository.findOne({
       where: {id: orderId},
       relations: ['items'],
     });
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
 
-    if (order.userId !== userId) {
-      throw new BadRequestException('User is not authorized to pay for this order');
-    }
-
-    if (order.status !== OrderStatus.AWAITING_PAYMENT) {
-      throw new BadRequestException('Order is not awaiting payment');
-    }
+    this.validateOrderExists(order, orderId);
+    this.validateUserAuthorization(order!, userId);
+    this.validateOrderAwaitingPayment(order!);
 
     try {
-      // Execute payment saga
-      const paymentSagaData = {
-        orderId,
-        userId,
-        items: order.items.map(item => ({
-          itemId: item.groceryItemId,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-        status: order.status,
-      };
-
+      const paymentSagaData = this.buildPaymentSagaData(orderId, userId, order!);
       const sagaResult = await this.paymentSaga.startPaymentSaga(paymentSagaData);
 
-      // Update order with saga result
-      order.status = sagaResult.data.status;
-      return this.orderRepository.save(order);
+      order!.status = sagaResult.data.status;
+      return this.orderRepository.save(order!);
     } catch (error) {
       const err = error as Error;
-      order.status = OrderStatus.FAILED;
-      await this.orderRepository.save(order);
+      order!.status = OrderStatus.FAILED;
+      await this.orderRepository.save(order!);
 
       this.logger.error(
         `Payment saga failed for order ${orderId}: ${err.message}`,
