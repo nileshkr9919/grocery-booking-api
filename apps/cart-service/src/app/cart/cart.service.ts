@@ -1,11 +1,12 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
-  CacheService,
+  ICacheService,
   Cart,
   CartItem,
   CartItemDto,
   MessagePatterns,
+  CheckoutResultDto,
 } from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 
@@ -16,7 +17,8 @@ export class CartService {
   private readonly logger = new Logger(CartService.name);
 
   constructor(
-    private readonly cacheService: CacheService,
+    @Inject('ICacheService')
+    private readonly cacheService: ICacheService,
     @Inject('ORDER_SERVICE')
     private readonly orderClient: ClientProxy,
   ) {}
@@ -91,7 +93,7 @@ export class CartService {
   async checkout(
     userId: string,
     idempotencyKey: string,
-  ): Promise<{ order: any; message: string }> {
+  ): Promise<CheckoutResultDto> {
     const cart = await this.getCart(userId);
 
     if (cart.items.length === 0) {
@@ -114,10 +116,10 @@ export class CartService {
 
       await this.clearCart(userId);
 
-      return {
+      return new CheckoutResultDto(
         order,
-        message: `Order created. Proceed to payment: POST /api/orders/${order.id}/pay`,
-      };
+        `Order created. Proceed to payment: POST /api/orders/${order.id}/pay`,
+      );
     } catch (error) {
       const err = error as Error;
       this.logger.error(

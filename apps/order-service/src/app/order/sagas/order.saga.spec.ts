@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { of } from 'rxjs';
 import { OrderSaga } from './order.saga';
 import {
-  RedisService,
+  SagaRedisStateService,
   OrderSagaData,
   OrderStatus,
   MessagePatterns,
@@ -24,13 +24,10 @@ describe('OrderSaga', () => {
     emit: jest.fn(),
   };
 
-  const mockRedisService = {
-    get: jest.fn().mockResolvedValue(null),
-    set: jest.fn().mockResolvedValue('OK'),
-    del: jest.fn().mockResolvedValue(1),
-    setList: jest.fn().mockResolvedValue(1),
-    expire: jest.fn().mockResolvedValue(1),
-    getList: jest.fn().mockResolvedValue([]),
+  const mockSagaStateService = {
+    saveState: jest.fn().mockResolvedValue(undefined),
+    loadState: jest.fn().mockResolvedValue(null),
+    deleteState: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -38,7 +35,7 @@ describe('OrderSaga', () => {
       providers: [
         OrderSaga,
         { provide: 'INVENTORY_SERVICE', useValue: mockInventoryClient },
-        { provide: RedisService, useValue: mockRedisService },
+        { provide: SagaRedisStateService, useValue: mockSagaStateService },
       ],
     }).compile();
 
@@ -75,16 +72,16 @@ describe('OrderSaga', () => {
       );
     });
 
-    it('should store saga state in Redis with :state suffix', async () => {
+    it('should store saga state via SagaRedisStateService', async () => {
       mockInventoryClient.send.mockReturnValue(of({ success: true }));
 
       const result = await saga.startOrderSaga(mockSagaData);
 
-      const setCalls = mockRedisService.set.mock.calls;
-      const sagaStateCall = setCalls.find(([key]: [string]) =>
-        key.includes(`saga:ORDER_SAGA:${result.sagaId}:state`),
+      expect(mockSagaStateService.saveState).toHaveBeenCalledWith(
+        'ORDER_SAGA',
+        result.sagaId,
+        expect.objectContaining({ sagaId: result.sagaId }),
       );
-      expect(sagaStateCall).toBeDefined();
     });
   });
 
@@ -105,15 +102,15 @@ describe('OrderSaga', () => {
       expect(mockInventoryClient.emit).not.toHaveBeenCalled();
     });
 
-    it('should update saga state to FAILED in Redis', async () => {
+    it('should update saga state to FAILED via SagaRedisStateService', async () => {
       mockInventoryClient.send.mockReturnValue(of(false));
 
       await expect(saga.startOrderSaga(mockSagaData)).rejects.toThrow();
 
-      const setCalls = mockRedisService.set.mock.calls;
-      const failedStateCall = setCalls.find(([, value]: [string, string]) => {
+      const saveStateCalls = mockSagaStateService.saveState.mock.calls;
+      const failedStateCall = saveStateCalls.find(([, , state]: [string, string, any]) => {
         try {
-          return JSON.parse(value).status === 'FAILED';
+          return state.status === 'FAILED';
         } catch {
           return false;
         }
@@ -124,7 +121,7 @@ describe('OrderSaga', () => {
 
   describe('getSagaStateById', () => {
     it('should return null when no state exists in Redis', async () => {
-      mockRedisService.get.mockResolvedValue(null);
+      mockSagaStateService.loadState.mockResolvedValue(null);
 
       const result = await saga.getSagaStateById('saga-id-1');
 
@@ -148,13 +145,14 @@ describe('OrderSaga', () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      mockRedisService.get.mockResolvedValue(JSON.stringify(storedState));
+      mockSagaStateService.loadState.mockResolvedValue(JSON.stringify(storedState));
 
       const result = await saga.getSagaStateById(sagaId);
 
       expect(result).toEqual(storedState.data);
-      expect(mockRedisService.get).toHaveBeenCalledWith(
-        `saga:ORDER_SAGA:${sagaId}:state`,
+      expect(mockSagaStateService.loadState).toHaveBeenCalledWith(
+        'ORDER_SAGA',
+        sagaId,
       );
     });
   });

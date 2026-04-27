@@ -2,9 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { of } from 'rxjs';
 import { PaymentSaga } from './payment.saga';
 import {
-  RedisService,
+  SagaRedisStateService,
   OrderStatus,
   MessagePatterns,
+  IPaymentProvider,
 } from '@order-management-api/shared';
 
 describe('PaymentSaga', () => {
@@ -22,10 +23,14 @@ describe('PaymentSaga', () => {
     emit: jest.fn(),
   };
 
-  const mockRedisService = {
-    get: jest.fn().mockResolvedValue(null),
-    set: jest.fn().mockResolvedValue('OK'),
-    del: jest.fn().mockResolvedValue(1),
+  const mockSagaStateService = {
+    saveState: jest.fn().mockResolvedValue(undefined),
+    loadState: jest.fn().mockResolvedValue(null),
+    deleteState: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const mockPaymentProvider: IPaymentProvider = {
+    processPayment: jest.fn().mockResolvedValue({ paymentId: 'payment-123' }),
   };
 
   beforeEach(async () => {
@@ -33,7 +38,8 @@ describe('PaymentSaga', () => {
       providers: [
         PaymentSaga,
         { provide: 'INVENTORY_SERVICE', useValue: mockInventoryClient },
-        { provide: RedisService, useValue: mockRedisService },
+        { provide: SagaRedisStateService, useValue: mockSagaStateService },
+        { provide: 'PAYMENT_PROVIDER', useValue: mockPaymentProvider },
       ],
     }).compile();
 
@@ -58,14 +64,14 @@ describe('PaymentSaga', () => {
       expect(result.sagaId).toBeDefined();
     });
 
-    it('should store saga state in Redis with :state suffix', async () => {
+    it('should store saga state via SagaRedisStateService', async () => {
       const result = await saga.startPaymentSaga(mockSagaData);
 
-      const setCalls = mockRedisService.set.mock.calls;
-      const sagaStateCall = setCalls.find(([key]: [string]) =>
-        key.includes(`saga:PAYMENT_SAGA:${result.sagaId}:state`),
+      expect(mockSagaStateService.saveState).toHaveBeenCalledWith(
+        'PAYMENT_SAGA',
+        result.sagaId,
+        expect.objectContaining({ sagaId: result.sagaId }),
       );
-      expect(sagaStateCall).toBeDefined();
     });
   });
 
@@ -88,7 +94,7 @@ describe('PaymentSaga', () => {
 
   describe('getSagaStateById', () => {
     it('should return null when no state exists in Redis', async () => {
-      mockRedisService.get.mockResolvedValue(null);
+      mockSagaStateService.loadState.mockResolvedValue(null);
 
       const result = await saga.getSagaStateById('saga-id-1');
 
@@ -121,7 +127,7 @@ describe('PaymentSaga', () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      mockRedisService.get.mockResolvedValue(JSON.stringify(storedState));
+      mockSagaStateService.loadState.mockResolvedValue(JSON.stringify(storedState));
 
       const result = await saga.getSagaStateById(sagaId);
 

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
+import { OrderStatus } from '@order-management-api/shared';
 
 describe('CartController', () => {
   let controller: CartController;
@@ -86,8 +87,14 @@ describe('CartController', () => {
 
   describe('checkout', () => {
     it('should call service.checkout with generated idempotency key', async () => {
+      const mockOrder = {
+        id: 'order-1',
+        userId: 'user-1',
+        items: [],
+        status: OrderStatus.AWAITING_PAYMENT,
+      };
       const mockResult = {
-        order: { id: 'order-1' },
+        order: mockOrder,
         message: 'Order created',
       };
       jest.spyOn(service, 'checkout').mockResolvedValue(mockResult);

@@ -4,7 +4,7 @@ import {Repository} from 'typeorm';
 import {OrderService} from './order.service';
 import {Order, OrderStatus} from '@order-management-api/shared';
 import {of} from 'rxjs';
-import {NotFoundException, BadRequestException} from '@nestjs/common';
+import {NotFoundException, BadRequestException, ForbiddenException} from '@nestjs/common';
 import {OrderSaga} from './sagas/order.saga';
 import {PaymentSaga} from './sagas/payment.saga';
 import {RedisService} from '@order-management-api/shared';
@@ -391,9 +391,9 @@ describe('OrderService', () => {
       await expect(service.pay('999', '1')).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw BadRequestException when user is not authorized', async () => {
+    it('should throw ForbiddenException when user is not authorized', async () => {
       await expect(service.pay('1', 'different-user')).rejects.toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
 

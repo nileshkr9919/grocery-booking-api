@@ -1,12 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CartService } from './cart.service';
-import { CacheService } from '@order-management-api/shared';
+import { ICacheService } from '@order-management-api/shared';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { of } from 'rxjs';
 
 describe('CartService', () => {
   let service: CartService;
-  let cacheService: CacheService;
+  let cacheService: ICacheService;
   let orderClient: ClientProxy;
 
   const mockCacheService = {
@@ -23,13 +23,13 @@ describe('CartService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CartService,
-        { provide: CacheService, useValue: mockCacheService },
+        { provide: 'ICacheService', useValue: mockCacheService },
         { provide: 'ORDER_SERVICE', useValue: mockOrderClient },
       ],
     }).compile();
 
     service = module.get<CartService>(CartService);
-    cacheService = module.get<CacheService>(CacheService);
+    cacheService = module.get<ICacheService>('ICacheService');
     orderClient = module.get<ClientProxy>('ORDER_SERVICE');
   });
 
