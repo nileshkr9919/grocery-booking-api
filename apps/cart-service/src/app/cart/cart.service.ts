@@ -3,14 +3,12 @@ import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
   ICacheService,
   Cart,
-  CartItem,
   CartItemDto,
   MessagePatterns,
   CheckoutResultDto,
+  CACHE_TTL,
 } from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
-
-const CART_TTL = 7 * 24 * 60 * 60;
 
 @Injectable()
 export class CartService {
@@ -58,7 +56,7 @@ export class CartService {
 
     cart.updatedAt = new Date().toISOString();
     await this.cacheService.set(this.cartKey(userId), cart, {
-      ttl: CART_TTL,
+      ttl: CACHE_TTL.CART,
       namespace: 'cart',
     });
 
@@ -76,7 +74,7 @@ export class CartService {
       });
     } else {
       await this.cacheService.set(this.cartKey(userId), cart, {
-        ttl: CART_TTL,
+        ttl: CACHE_TTL.CART,
         namespace: 'cart',
       });
     }

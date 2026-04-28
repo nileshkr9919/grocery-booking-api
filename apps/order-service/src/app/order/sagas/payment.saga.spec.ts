@@ -127,7 +127,7 @@ describe('PaymentSaga', () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      mockSagaStateService.loadState.mockResolvedValue(JSON.stringify(storedState));
+      mockSagaStateService.loadState.mockResolvedValue(storedState);
 
       const result = await saga.getSagaStateById(sagaId);
 

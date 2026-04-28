@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
+import { CACHE_TTL } from '../constants/cache-ttl.constants';
 
 @Injectable()
 export class SagaRedisStateService {
   private readonly logger = new Logger(SagaRedisStateService.name);
   private readonly sagaStatePrefix = 'saga';
-  private readonly sagaStateTTL = 86400; // 24 hours
+  private readonly sagaStateTTL = CACHE_TTL.SAGA_STATE;
 
   constructor(private readonly redis: RedisService) {}
 

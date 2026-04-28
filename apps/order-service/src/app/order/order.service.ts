@@ -10,6 +10,7 @@ import {
   OrderItem,
   OrderSagaData,
   RedisService,
+  CACHE_TTL,
 } from '@order-management-api/shared';
 
 @Injectable()
@@ -65,7 +66,7 @@ export class OrderService {
       await this.redisService.set(
         `order:${idempotencyKey}`,
         savedOrder.id,
-        24 * 60 * 60, // 24 hours expiry
+        CACHE_TTL.ORDER_IDEMPOTENCY,
       );
 
       // Execute order saga
