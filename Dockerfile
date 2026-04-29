@@ -2,7 +2,7 @@
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm install --legacy-peer-deps
 
 # ─── Stage 2: Build the selected service ──────────────────────────────────────
 FROM node:20-alpine AS builder
@@ -16,7 +16,7 @@ RUN npx nx build ${SERVICE} --configuration=production
 FROM node:20-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm install --legacy-peer-deps --production
 
 # ─── Stage 4: Minimal runtime image ───────────────────────────────────────────
 FROM node:20-alpine AS runner
