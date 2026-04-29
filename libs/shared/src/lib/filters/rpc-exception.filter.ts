@@ -4,7 +4,7 @@ import {throwError} from 'rxjs';
 
 @Catch()
 export class RpcExceptionFilter extends BaseRpcExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost) {
+  override catch(exception: unknown, host: ArgumentsHost) {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Internal server error';
 
