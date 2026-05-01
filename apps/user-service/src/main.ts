@@ -3,12 +3,12 @@ initTracing(process.env['OTEL_SERVICE_NAME'] ?? 'user-service');
 
 import {NestFactory} from '@nestjs/core';
 import {Transport} from '@nestjs/microservices';
-import {AppModule} from './app.module';
 import {Logger} from 'nestjs-pino';
 import {RpcExceptionFilter} from '@order-management-api/shared';
+import {UserModule} from './app/user/user.module';
 
 async function bootstrap() {
-  const app = await NestFactory.createMicroservice(AppModule, {
+  const app = await NestFactory.createMicroservice(UserModule, {
     transport: Transport.REDIS,
     options: {
       host: process.env.REDIS_TRANSPORT_HOST || 'localhost',

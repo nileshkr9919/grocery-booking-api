@@ -5,7 +5,7 @@ import type {IncomingMessage} from 'http';
 export const pinoLoggerConfig = {
   pinoHttp: {
     level: process.env['LOG_LEVEL'] || 'info',
-    transport: process.env['NODE_ENV'] !== 'production'
+    transport: process.env['NODE_ENV'] === 'development' && process.env['USE_PRETTY_LOGS'] === 'true'
       ? {target: 'pino-pretty', options: {colorize: true, singleLine: true}}
       : undefined,
     redact: ['req.headers.authorization', 'body.password'],
