@@ -5,23 +5,14 @@
   "projectType": "application",
   "targets": {
     "build": {
-      "executor": "@nx/webpack:webpack",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
+      "executor": "nx:run-commands",
       "options": {
-        "target": "node",
-        "compiler": "tsc",
-        "outputPath": "dist/apps/cart-service",
-        "main": "apps/cart-service/src/main.ts",
-        "tsConfig": "apps/cart-service/tsconfig.app.json",
-        "isolatedConfig": false
+        "command": "webpack-cli build",
+        "args": ["node-env=production"]
       },
       "configurations": {
-        "development": {},
-        "production": {
-          "optimization": true,
-          "extractLicenses": true,
-          "inspect": false
+        "development": {
+          "args": ["node-env=development"]
         }
       }
     },

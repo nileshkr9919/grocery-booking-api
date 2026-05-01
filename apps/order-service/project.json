@@ -5,25 +5,14 @@
   "projectType": "application",
   "targets": {
     "build": {
-      "executor": "@nx/webpack:webpack",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
+      "executor": "nx:run-commands",
       "options": {
-        "target": "node",
-        "compiler": "tsc",
-        "outputPath": "dist/apps/order-service",
-        "main": "apps/order-service/src/main.ts",
-        "tsConfig": "apps/order-service/tsconfig.app.json",
-        "assets": ["apps/order-service/src/assets"],
-        "isolatedConfig": true,
-        "webpackConfig": "apps/order-service/webpack.config.js"
+        "command": "webpack-cli build",
+        "args": ["node-env=production"]
       },
       "configurations": {
-        "development": {},
-        "production": {
-          "optimization": true,
-          "extractLicenses": true,
-          "inspect": false
+        "development": {
+          "args": ["node-env=development"]
         }
       }
     },
