@@ -59,7 +59,7 @@ export class OrderCleanupService {
           order.status = OrderStatus.FAILED;
           await this.orderRepository.save(order);
 
-          this.logger.info(
+          this.logger.log(
             `Cleaned up unpaid order ${order.id} after 15-minute timeout`,
           );
         } catch (error) {
