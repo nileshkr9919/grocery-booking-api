@@ -3,7 +3,6 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "postinstall": "node patch-ajv-keywords.js",
     "format": "nx format:write",
     "lint": "nx run-many --target=lint --all",
     "test": "nx run-many --target=test --all --passWithNoTests",
@@ -134,7 +133,6 @@
     "@types/jest": "^29.5.14",
     "@types/node": "~20.11.30",
     "@types/supertest": "^7.2.0",
-    "ajv-keywords": "^5.1.0",
     "c8": "^11.0.0",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.0.0",

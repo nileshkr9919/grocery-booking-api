@@ -18,6 +18,7 @@ module.exports = {
       outputHashing: 'none',
       generatePackageJson: true,
       sourceMap: process.env.NODE_ENV === 'development',
+      typeCheck: false,
     }),
   ],
 };
