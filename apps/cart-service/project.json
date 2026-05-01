@@ -14,9 +14,7 @@
         "outputPath": "dist/apps/cart-service",
         "main": "apps/cart-service/src/main.ts",
         "tsConfig": "apps/cart-service/tsconfig.app.json",
-        "assets": ["apps/cart-service/src/assets"],
-        "isolatedConfig": true,
-        "webpackConfig": "apps/cart-service/webpack.config.js"
+        "isolatedConfig": false
       },
       "configurations": {
         "development": {},
