@@ -23,7 +23,7 @@ import {RedisModule} from '@order-management-api/shared';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        entities: ['dist/libs/shared/src/lib/entities/**/*.entity{.ts,.js}'],
+        entities: [GroceryItem],
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
       }),
       inject: [ConfigService],
