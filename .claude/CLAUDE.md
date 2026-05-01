@@ -1,7 +1,214 @@
 # CLAUDE.md
 
-<!-- Add your custom instructions below. Repowise will never modify anything outside the REPOWISE markers. -->
-<!-- Examples: coding style rules, test commands, workflow preferences, constraints -->
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Architecture Overview
+
+This is an **Nx monorepo** containing a microservices-based grocery booking system built with **NestJS**, **PostgreSQL**, **Redis**, and **TypeORM**.
+
+### Microservices
+
+The system is split into 6 independent services + 1 API Gateway, each with its own database and NestJS module:
+
+| Service | Purpose |
+|---------|---------|
+| **grocery-booking-api** | API Gateway—single entry point for all client requests |
+| **auth-service** | JWT authentication and token validation |
+| **user-service** | User profiles, accounts, and management |
+| **order-service** | Order creation, processing, and tracking (uses Saga pattern) |
+| **inventory-service** | Product catalog and stock management |
+| **cart-service** | Shopping cart operations |
+| **admin-service** | Administrative operations and monitoring |
+
+### Shared Libraries
+
+- **libs/shared** — Common DTOs, entities, decorators, and utilities used across services
+- **libs/saga-core** — Distributed transaction orchestration using the Saga pattern (order workflows, consistency)
+
+### Communication Patterns
+
+- **Event-driven pub/sub** via Redis for inter-service communication
+- **Saga pattern** for managing distributed transactions (especially in order-service)
+- **Direct HTTP** for request/response between gateway and services
+- **Cache invalidation strategies** (time-based and event-based)
+
+## Common Development Commands
+
+### Building & Running
+
+```bash
+# Build all services (production)
+npm run build
+
+# Build a specific service
+npm run build:auth
+npm run build:user
+npm run build:order
+npm run build:inventory
+npm run build:admin
+npm run build:cart
+npm run build:gateway
+
+# Start all services (development)
+npm run start:all
+
+# Start a specific service (with hot reload)
+npm run start:auth
+npm run start:user
+npm run start:order
+npm run start:inventory
+npm run start:admin
+npm run start:cart
+npm run start:gateway
+```
+
+### Testing
+
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode
+npm test:watch
+
+# Test a specific service
+npm test:auth
+npm test:user
+npm test:order
+npm test:inventory
+npm test:admin
+npm test:cart
+npm test:gateway
+
+# Test saga-core (distributed transactions)
+npm run test:saga
+npm run test:saga:watch
+
+# Generate coverage report (saga-core)
+npm run coverage:saga
+npm run coverage:open
+```
+
+### Code Quality
+
+```bash
+# Format all code
+npm run format
+
+# Lint all code
+npm lint
+```
+
+### Nx Commands (Advanced)
+
+Use Nx directly for finer control:
+
+```bash
+# Run a specific target for a project
+nx run <project>:<target>
+
+# Run a target across multiple projects
+nx run-many --target=build --projects=auth-service,user-service
+
+# Run only affected projects (after git changes)
+nx affected --target=test
+
+# Check task dependencies
+nx graph
+```
+
+## Development Workflows
+
+### Adding a New Endpoint
+
+1. **Implement in service**: Add controller method and service logic
+2. **Update shared DTOs/entities** if needed in `libs/shared`
+3. **Test locally**: Run `npm run start:<service>` and `npm test:<service>`
+4. **Test integration**: Run `npm run start:all` to test with other services
+5. **Update documentation** if API contract changes
+
+### Working with Saga Pattern (Order Service)
+
+The order service uses sagas to handle distributed transactions. When an order is placed:
+1. Order-service initiates a saga workflow
+2. Sagas coordinate with inventory-service, cart-service, and payment services
+3. Compensating transactions (rollback logic) handle failures
+
+**Key files:**
+- `apps/order-service/src/app/order/sagas/order.saga.spec.ts` (test logic)
+- `libs/saga-core` (core saga orchestration)
+
+### Working with Shared Code
+
+- **DTOs** (Data Transfer Objects): Add to `libs/shared/src/lib/dtos/` for request/response validation
+- **Entities** (Database models): Add to `libs/shared/src/lib/entities/` for TypeORM models
+- **Decorators**: Custom decorators in `libs/shared/src/lib/decorators/`
+
+After changes to shared, rebuild dependent services:
+```bash
+nx affected --target=build  # Only builds services that depend on shared
+```
+
+## Project Skills & Tools
+
+### Custom Nx Skills
+
+Located in `.github/skills/`, invoke with the `Skill` tool:
+
+- **nx-workspace** — Navigate/explore workspace structure, query projects and dependencies
+- **nx-generate** — Create new apps, libs, and generate code (invoke FIRST for scaffolding)
+- **nx-run-tasks** — Run Nx tasks (build, lint, test, serve)
+- **nx-plugins** — Check Nx plugin best practices
+- **nx-import** — Import existing projects
+- **link-workspace-packages** — Link packages within the workspace
+
+See `AGENTS.md` for Nx guidelines.
+
+### Repowise Integration
+
+This repository is indexed by Repowise. Use repowise MCP tools (below) before raw file reads—they provide richer context:
+
+- `get_overview()` — Start every task here
+- `get_context(targets=[...])` — Before reading/modifying files
+- `get_risk(targets=[...])` — Before making changes (especially hotspots)
+- `search_codebase(query="...")` — Find code by intent
+- `get_why(query="...")` — Understand architectural decisions
+- `update_decision_records(action=...)` — Record decisions after code changes
+- `get_architecture_diagram(scope=...)` — Visualize structure
+
+## Key Patterns & Conventions
+
+### TypeORM & Entities
+
+- Entities are in `libs/shared/src/lib/entities/`
+- Services use TypeORM repositories via `@InjectRepository(Entity)`
+- Migrations go in each service's `migrations/` folder
+
+### Authentication
+
+- JWT tokens are issued by auth-service
+- Other services validate tokens via auth-service API or local verification
+- See auth-service for implementation details
+
+### Error Handling
+
+- Use NestJS exception filters for consistent error responses
+- DTOs validate input with class-validator decorators
+- Services throw HttpException with appropriate status codes
+
+### Configuration
+
+- Use `@nestjs/config` for environment variables
+- .env files for development, CI/CD pipeline handles production secrets
+
+## Debugging Tips
+
+1. **Enable Pino logging**: Services use `nestjs-pino` for structured logs
+2. **Docker Compose**: Use `docker-compose` for local database/Redis setup
+3. **Swagger docs**: Each service has `/api` endpoint with OpenAPI schema
+4. **Task dependencies**: Use `nx graph` to visualize service dependencies
+
+---
 
 <!-- REPOWISE:START — Do not edit below this line. Auto-generated by Repowise. -->
 ## IMPORTANT: Codebase Intelligence Instructions for grocery-booking-api
