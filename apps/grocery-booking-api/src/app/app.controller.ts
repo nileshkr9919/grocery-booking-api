@@ -5,7 +5,6 @@ import {AppService} from './app.service';
 import {
   Public,
   CreateUserDto,
-  MessagePatterns,
   LoginDto,
   Roles,
   UserRole,
@@ -25,50 +24,46 @@ export class AppController {
   @Public()
   @Post('auth/register')
   async register(@Body() createUserDto: CreateUserDto) {
-    return this.appService.forwardRequest(
-      'auth',
-      MessagePatterns.AUTH_REGISTER,
-      createUserDto,
-    );
+    return this.appService.forwardRequest('auth', 'POST', '/auth/register', createUserDto);
   }
 
   @Public()
   @Post('auth/login')
   async login(@Body() loginDto: LoginDto) {
-    return this.appService.forwardRequest(
-      'auth',
-      MessagePatterns.AUTH_LOGIN,
-      loginDto,
-    );
+    return this.appService.forwardRequest('auth', 'POST', '/auth/login', loginDto);
   }
 
   @Post('auth/logout')
   async logout(@Req() req: Request) {
     const token = req.headers.authorization?.split(' ')[1];
-    return this.appService.forwardRequest('auth', MessagePatterns.AUTH_LOGOUT, token);
+    return this.appService.forwardRequest('auth', 'POST', '/auth/logout', undefined, {
+      Authorization: `Bearer ${token}`,
+    });
   }
 
   // User endpoints (requires authentication)
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Get('items/available')
-  async getAvailableItems() {
-    return this.appService.forwardRequest(
-      'inventory',
-      MessagePatterns.USER_LIST_ITEMS,
-      {},
-    );
+  async getAvailableItems(@Req() req: Request) {
+    const user = (req as any)['user'] as {userId: string; email: string; role: string};
+    return this.appService.forwardRequest('catalog', 'GET', '/catalog/items', undefined, {
+      'x-user-id': user.userId,
+    });
   }
 
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
   @Post('orders')
   async createOrder(@Body() orderData: CreateOrderDto, @Req() req: Request) {
-    const user = (req as any)['user'] as {userId: string};
-    return this.appService.forwardRequest('order', MessagePatterns.ORDER_PROCESS, {
-      ...orderData,
-      userId: user.userId,
-    });
+    const user = (req as any)['user'] as {userId: string; email: string; role: string};
+    return this.appService.forwardRequest(
+      'order',
+      'POST',
+      '/orders',
+      {...orderData, userId: user.userId},
+      {'x-user-id': user.userId},
+    );
   }
 
   @SkipThrottle()
@@ -78,8 +73,10 @@ export class AppController {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'order',
-      MessagePatterns.USER_LIST_ORDERS,
-      {userId: user.userId},
+      'GET',
+      '/orders',
+      undefined,
+      {'x-user-id': user.userId},
     );
   }
 
@@ -87,11 +84,14 @@ export class AppController {
   @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Post('items')
-  async createItem(@Body() itemData: CreateGroceryItemDto) {
+  async createItem(@Body() itemData: CreateGroceryItemDto, @Req() req: Request) {
+    const user = (req as any)['user'] as {role: string};
     return this.appService.forwardRequest(
-      'admin',
-      MessagePatterns.ADMIN_CREATE_ITEM,
+      'catalog',
+      'POST',
+      '/catalog/products',
       itemData,
+      {'x-user-role': user.role},
     );
   }
 
@@ -101,25 +101,29 @@ export class AppController {
   async updateItem(
     @Param('itemId') itemId: string,
     @Body() itemData: UpdateGroceryItemDto,
+    @Req() req: Request,
   ) {
+    const user = (req as any)['user'] as {role: string};
     return this.appService.forwardRequest(
-      'admin',
-      MessagePatterns.ADMIN_UPDATE_ITEM,
-      {
-        itemId,
-        ...itemData,
-      },
+      'catalog',
+      'PUT',
+      `/catalog/products/${itemId}`,
+      itemData,
+      {'x-user-role': user.role},
     );
   }
 
   @SkipThrottle()
   @Roles(UserRole.ADMIN)
   @Delete('items/:itemId')
-  async deleteItem(@Param('itemId') itemId: string) {
+  async deleteItem(@Param('itemId') itemId: string, @Req() req: Request) {
+    const user = (req as any)['user'] as {role: string};
     return this.appService.forwardRequest(
-      'admin',
-      MessagePatterns.ADMIN_DELETE_ITEM,
-      {itemId},
+      'catalog',
+      'DELETE',
+      `/catalog/products/${itemId}`,
+      undefined,
+      {'x-user-role': user.role},
     );
   }
 
@@ -129,14 +133,15 @@ export class AppController {
   async updateInventory(
     @Param('itemId') itemId: string,
     @Body() inventoryData: UpdateInventoryDto,
+    @Req() req: Request,
   ) {
+    const user = (req as any)['user'] as {role: string};
     return this.appService.forwardRequest(
-      'admin',
-      MessagePatterns.ADMIN_UPDATE_INVENTORY,
-      {
-        id: itemId,
-        quantity: inventoryData.quantity,
-      },
+      'catalog',
+      'PUT',
+      `/catalog/inventory/${itemId}`,
+      {availableQuantity: inventoryData.quantity},
+      {'x-user-role': user.role},
     );
   }
 
@@ -148,8 +153,10 @@ export class AppController {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'cart',
-      MessagePatterns.CART_GET,
-      {userId: user.userId},
+      'GET',
+      '/cart',
+      undefined,
+      {'x-user-id': user.userId},
     );
   }
 
@@ -160,23 +167,27 @@ export class AppController {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'cart',
-      MessagePatterns.CART_ADD_ITEM,
-      {userId: user.userId, ...dto},
+      'POST',
+      '/cart/items',
+      dto,
+      {'x-user-id': user.userId},
     );
   }
 
   @SkipThrottle()
   @Roles(UserRole.USER, UserRole.ADMIN)
-  @Delete('cart/items/:groceryItemId')
+  @Delete('cart/items/:productId')
   async removeFromCart(
-    @Param('groceryItemId') groceryItemId: string,
+    @Param('productId') productId: string,
     @Req() req: Request,
   ) {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'cart',
-      MessagePatterns.CART_REMOVE_ITEM,
-      {userId: user.userId, groceryItemId},
+      'DELETE',
+      `/cart/items/${productId}`,
+      undefined,
+      {'x-user-id': user.userId},
     );
   }
 
@@ -187,8 +198,10 @@ export class AppController {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'cart',
-      MessagePatterns.CART_CLEAR,
-      {userId: user.userId},
+      'DELETE',
+      '/cart',
+      undefined,
+      {'x-user-id': user.userId},
     );
   }
 
@@ -200,8 +213,10 @@ export class AppController {
     const idempotencyKey = uuidv4();
     return this.appService.forwardRequest(
       'cart',
-      MessagePatterns.CART_CHECKOUT,
-      {userId: user.userId, idempotencyKey},
+      'POST',
+      '/cart/checkout',
+      undefined,
+      {'x-user-id': user.userId, 'x-idempotency-key': idempotencyKey},
     );
   }
 
@@ -212,8 +227,10 @@ export class AppController {
     const user = (req as any)['user'] as {userId: string};
     return this.appService.forwardRequest(
       'order',
-      MessagePatterns.ORDER_PAY,
-      {orderId, userId: user.userId},
+      'POST',
+      `/orders/${orderId}/pay`,
+      undefined,
+      {'x-user-id': user.userId},
     );
   }
 

@@ -1,48 +1,57 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
 import { firstValueFrom, timeout } from 'rxjs';
 
 @Injectable()
 export class AppService {
-  constructor() { }
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
+  ) {}
 
-  private getClient(service: string): ClientProxy {
-    throw new HttpException('Service proxy not available', HttpStatus.SERVICE_UNAVAILABLE);
+  private getServiceUrl(service: string): string {
+    return this.configService.get<string>(`services.${service}`) ?? '';
   }
 
   async forwardRequest<T>(
     service: string,
-    pattern: string,
-    data: unknown,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    data?: unknown,
+    headers?: Record<string, string>,
   ): Promise<T> {
-    const client = this.getClient(service);
-    try {
-      const response = await firstValueFrom(client.send(pattern, data).pipe(timeout(5000)));
-      return response;
-    } catch (error) {
-      const status = (error as any).status ?? HttpStatus.INTERNAL_SERVER_ERROR;
-      const isClientError = status >= 400 && status < 500;
+    const baseUrl = this.getServiceUrl(service);
+    if (!baseUrl) {
       throw new HttpException(
-        isClientError ? (error as any).message : 'An unexpected error occurred',
-        status,
+        `Service ${service} URL not configured`,
+        HttpStatus.SERVICE_UNAVAILABLE,
       );
     }
-  }
 
-  async forwardEvent(
-    service: string,
-    pattern: string,
-    data: unknown,
-  ): Promise<void> {
-    const client = this.getClient(service);
     try {
-      client.emit(pattern, data);
-    } catch (error) {
-      const status = (error as any).status ?? HttpStatus.INTERNAL_SERVER_ERROR;
-      const isClientError = status >= 400 && status < 500;
+      const response = await firstValueFrom(
+        this.httpService
+          .request<T>({
+            method,
+            url: `${baseUrl}${path}`,
+            data,
+            headers: headers || {},
+            timeout: 10000,
+          })
+          .pipe(timeout(15000)),
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error.response) {
+        throw new HttpException(
+          error.response.data?.message ?? 'Service error',
+          error.response.status,
+        );
+      }
       throw new HttpException(
-        isClientError ? (error as any).message : 'An unexpected error occurred',
-        status,
+        'Service unavailable',
+        HttpStatus.SERVICE_UNAVAILABLE,
       );
     }
   }

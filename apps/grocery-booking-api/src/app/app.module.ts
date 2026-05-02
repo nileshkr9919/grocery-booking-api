@@ -1,7 +1,7 @@
 import {Module, ValidationPipe} from '@nestjs/common';
 import {APP_GUARD, APP_INTERCEPTOR, APP_PIPE} from '@nestjs/core';
 import {ConfigModule, ConfigService} from '@nestjs/config';
-import {ClientsModule, Transport} from '@nestjs/microservices';
+import {HttpModule} from '@nestjs/axios';
 import {ThrottlerModule, ThrottlerGuard} from '@nestjs/throttler';
 import {ThrottlerStorageRedisService} from '@nest-lab/throttler-storage-redis';
 import {LoggerModule} from 'nestjs-pino';
@@ -29,6 +29,7 @@ import configuration from '../config/configuration';
       defaultMetrics: {enabled: true, config: {prefix: 'grocery_gateway_'}},
     }),
     RedisModule,
+    HttpModule,
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
@@ -37,77 +38,15 @@ import configuration from '../config/configuration';
           context.switchToHttp().getRequest<Request>().path === '/metrics',
         storage: process.env.NODE_ENV !== 'test'
           ? new ThrottlerStorageRedisService(new Redis({
-              host: configService.get<string>('REDIS_HOST') || 'localhost',
-              port: configService.get<number>('REDIS_PORT') || 6379,
-              password: configService.get<string>('REDIS_PASSWORD') || undefined,
+              host: configService.get<string>('redis.host') || 'localhost',
+              port: configService.get<number>('redis.port') || 6379,
+              password: configService.get<string>('redis.password') || undefined,
             }))
           : undefined,
       }),
       inject: [ConfigService],
     }),
     HealthModule,
-    ClientsModule.register([
-      {
-        name: 'AUTH_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-      {
-        name: 'ADMIN_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-      {
-        name: 'USER_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-      {
-        name: 'ORDER_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-      {
-        name: 'INVENTORY_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-      {
-        name: 'CART_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379'),
-          password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1'),
-        },
-      },
-    ]),
   ],
   controllers: [AppController],
   providers: [

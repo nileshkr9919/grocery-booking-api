@@ -1,14 +1,14 @@
 import {
   CanActivate,
   ExecutionContext,
-  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import {ClientProxy} from '@nestjs/microservices';
+import {HttpService} from '@nestjs/axios';
+import {ConfigService} from '@nestjs/config';
 import {Request} from 'express';
 import {firstValueFrom, timeout} from 'rxjs';
-import {MessagePatterns, IS_PUBLIC_KEY, RedisService} from '@order-management-api/shared';
+import {IS_PUBLIC_KEY, RedisService} from '@order-management-api/shared';
 import {Reflector} from '@nestjs/core';
 
 interface TokenValidationResponse {
@@ -21,7 +21,8 @@ interface TokenValidationResponse {
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
-    @Inject('AUTH_SERVICE') private readonly authClient: ClientProxy,
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
     private readonly reflector: Reflector,
     private readonly redisService: RedisService,
   ) {}
@@ -71,18 +72,24 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
+      const authServiceUrl = this.configService.get<string>('services.auth');
       const response = await firstValueFrom<TokenValidationResponse>(
-        this.authClient.send(MessagePatterns.AUTH_VALIDATE_TOKEN, token).pipe(timeout(3000)),
+        this.httpService
+          .get<TokenValidationResponse>(`${authServiceUrl}/auth/validate`, {
+            headers: {Authorization: `Bearer ${token}`},
+            timeout: 3000,
+          })
+          .pipe(timeout(5000)),
       );
 
-      if (!response.isValid) {
+      if (!response.data.isValid) {
         throw new UnauthorizedException('Invalid token');
       }
 
       const userPayload = {
-        userId: response.userId,
-        email: response.email,
-        role: response.role,
+        userId: response.data.userId,
+        email: response.data.email,
+        role: response.data.role,
       };
 
       // Cache valid tokens for 5 minutes to reduce auth service load
@@ -94,7 +101,10 @@ export class AuthGuard implements CanActivate {
 
       request['user'] = userPayload;
       return true;
-    } catch (error) {
+    } catch (error: any) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       throw new UnauthorizedException('Failed to validate token');
     }
   }
