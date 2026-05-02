@@ -42,7 +42,7 @@ export class CartService {
   async addItem(userId: string, item: CartItemDto): Promise<Cart> {
     const cart = await this.getCart(userId);
     const existing = cart.items.find(
-      i => i.groceryItemId === item.groceryItemId,
+      i => i.productId === item.productId,
     );
 
     if (existing) {
@@ -63,9 +63,9 @@ export class CartService {
     return cart;
   }
 
-  async removeItem(userId: string, groceryItemId: string): Promise<Cart> {
+  async removeItem(userId: string, productId: string): Promise<Cart> {
     const cart = await this.getCart(userId);
-    cart.items = cart.items.filter(i => i.groceryItemId !== groceryItemId);
+    cart.items = cart.items.filter(i => i.productId !== productId);
     cart.updatedAt = new Date().toISOString();
 
     if (cart.items.length === 0) {
@@ -104,7 +104,7 @@ export class CartService {
           .send(MessagePatterns.ORDER_PROCESS, {
             userId,
             items: cart.items.map(item => ({
-              groceryItemId: item.groceryItemId,
+              productId: item.productId,
               quantity: item.quantity,
             })),
             idempotencyKey,

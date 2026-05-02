@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 
 export class CartItemDto {
   @IsUUID()
-  groceryItemId!: string;
+  productId!: string;
 
   @IsNumber()
   @Min(1)
@@ -18,11 +18,11 @@ export class AddToCartDto {
 
 export class RemoveFromCartDto {
   @IsUUID()
-  groceryItemId!: string;
+  productId!: string;
 }
 
 export interface CartItem {
-  groceryItemId: string;
+  productId: string;
   quantity: number;
   addedAt: string;
 }

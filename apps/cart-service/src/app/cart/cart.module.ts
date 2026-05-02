@@ -5,11 +5,10 @@ import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
 import {
   CacheModule,
-  redisConfig,
   pinoLoggerConfig,
   MetricsModule,
 } from '@order-management-api/shared';
-import { ClientsModule } from '@nestjs/microservices';
+import { ClientsModule, Transport } from '@nestjs/microservices';
 
 @Module({
   imports: [
@@ -18,7 +17,15 @@ import { ClientsModule } from '@nestjs/microservices';
     ClientsModule.register([
       {
         name: 'ORDER_SERVICE',
-        ...redisConfig,
+        transport: Transport.REDIS,
+        options: {
+          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379', 10),
+          password: process.env.REDIS_TRANSPORT_PASSWORD,
+          retryAttempts: 5,
+          retryDelay: 3000,
+          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1', 10),
+        },
       },
     ]),
     CacheModule,

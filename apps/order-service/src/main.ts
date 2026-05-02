@@ -5,7 +5,6 @@ import {NestFactory} from '@nestjs/core';
 import {Transport} from '@nestjs/microservices';
 import {OrderModule} from './app/order/order.module';
 import {Logger} from 'nestjs-pino';
-import {RpcExceptionFilter} from '@order-management-api/shared';
 
 async function bootstrap() {
   const app = await NestFactory.createMicroservice(OrderModule, {
@@ -23,7 +22,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const logger = app.get(Logger);
   app.useLogger(logger);
-  app.useGlobalFilters(new RpcExceptionFilter());
   await app.listen();
   logger.log('Order Microservice is listening');
 }

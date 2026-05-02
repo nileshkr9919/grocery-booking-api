@@ -1,19 +1,13 @@
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
-import { ClientStrategyFactory } from '@order-management-api/shared';
 
 @Injectable()
 export class AppService {
-  constructor(private readonly clientStrategyFactory: ClientStrategyFactory) { }
+  constructor() { }
 
   private getClient(service: string): ClientProxy {
-    try {
-      const strategy = this.clientStrategyFactory.getStrategy(service);
-      return strategy.getClient();
-    } catch (error) {
-      throw new HttpException('Service not found', HttpStatus.NOT_FOUND);
-    }
+    throw new HttpException('Service proxy not available', HttpStatus.SERVICE_UNAVAILABLE);
   }
 
   async forwardRequest<T>(

@@ -1,29 +1,44 @@
-import {Controller} from '@nestjs/common';
-import {MessagePattern, Payload} from '@nestjs/microservices';
+import {Controller, Post, Get, Body, Headers, BadRequestException} from '@nestjs/common';
 import {AuthService} from './auth.service';
-import {MessagePatterns} from '@order-management-api/shared';
+import {UserRole} from '../user/user.entity';
 
-@Controller()
+@Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @MessagePattern(MessagePatterns.AUTH_REGISTER)
-  async register(@Payload() data: {email: string; password: string}) {
-    return this.authService.register(data.email, data.password);
+  @Post('register')
+  async register(@Body() data: {email: string; password: string; role?: UserRole}) {
+    try {
+      return await this.authService.register(data.email, data.password, data.role);
+    } catch (error: any) {
+      if (error.code === '23505') {
+        throw new BadRequestException('Email already exists');
+      }
+      throw error;
+    }
   }
 
-  @MessagePattern(MessagePatterns.AUTH_LOGIN)
-  async login(@Payload() data: {email: string; password: string}) {
+  @Post('login')
+  async login(@Body() data: {email: string; password: string}) {
     return this.authService.login(data.email, data.password);
   }
 
-  @MessagePattern(MessagePatterns.AUTH_VALIDATE_TOKEN)
-  async validateToken(@Payload() token: string) {
+  @Get('validate')
+  async validateToken(@Headers('authorization') authHeader: string) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new BadRequestException('Missing or invalid authorization header');
+    }
+    const token = authHeader.substring(7);
     return this.authService.validateToken(token);
   }
 
-  @MessagePattern(MessagePatterns.AUTH_LOGOUT)
-  async logout(@Payload() token: string) {
-    return this.authService.logout(token);
+  @Post('logout')
+  async logout(@Headers('authorization') authHeader: string) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new BadRequestException('Missing or invalid authorization header');
+    }
+    const token = authHeader.substring(7);
+    await this.authService.logout(token);
+    return {message: 'Logged out successfully'};
   }
 }

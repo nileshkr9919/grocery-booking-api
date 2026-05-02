@@ -16,13 +16,6 @@ import {RolesGuard} from './guards/roles.guard';
 import {CorrelationIdInterceptor} from './interceptors/correlation-id.interceptor';
 import {HealthModule} from './health/health.module';
 import configuration from '../config/configuration';
-import {ClientStrategyFactory} from '@order-management-api/shared';
-import {AuthClientStrategy} from '@order-management-api/shared';
-import {AdminClientStrategy} from '@order-management-api/shared';
-import {UserClientStrategy} from '@order-management-api/shared';
-import {OrderClientStrategy} from '@order-management-api/shared';
-import {InventoryClientStrategy} from '@order-management-api/shared';
-import {CartClientStrategy} from '@order-management-api/shared';
 
 @Module({
   imports: [
@@ -143,13 +136,6 @@ import {CartClientStrategy} from '@order-management-api/shared';
       provide: APP_INTERCEPTOR,
       useClass: CorrelationIdInterceptor,
     },
-    ClientStrategyFactory,
-    AuthClientStrategy,
-    AdminClientStrategy,
-    UserClientStrategy,
-    OrderClientStrategy,
-    InventoryClientStrategy,
-    CartClientStrategy,
   ],
 })
 export class AppModule { }

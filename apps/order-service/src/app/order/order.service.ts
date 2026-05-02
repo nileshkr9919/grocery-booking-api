@@ -54,7 +54,7 @@ export class OrderService {
       order.status = OrderStatus.PENDING;
       order.items = orderData.items.map(item => {
         const orderItem = new OrderItem();
-        orderItem.groceryItemId = item.groceryItemId;
+        orderItem.productId = item.productId;
         orderItem.quantity = item.quantity;
         orderItem.price = 0; // Will be populated by inventory service during saga
         return orderItem;
@@ -74,7 +74,7 @@ export class OrderService {
         orderId: savedOrder.id,
         userId: savedOrder.userId,
         items: savedOrder.items.map(item => ({
-          itemId: item.groceryItemId,
+          itemId: item.productId,
           quantity: item.quantity,
           price: item.price,
         })),
@@ -176,7 +176,7 @@ export class OrderService {
       orderId,
       userId,
       items: order.items.map(item => ({
-        itemId: item.groceryItemId,
+        itemId: item.productId,
         quantity: item.quantity,
         price: item.price,
       })),

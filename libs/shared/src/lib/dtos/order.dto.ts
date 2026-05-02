@@ -18,7 +18,7 @@ export class CreateOrderItemDto {
     description: 'Grocery item ID',
   })
   @IsUUID()
-  groceryItemId!: string;
+  productId!: string;
 
   @ApiProperty({example: 2, description: 'Quantity of the item', minimum: 1})
   @IsNumber()
@@ -31,7 +31,7 @@ export class CreateOrderDto {
     type: [CreateOrderItemDto],
     example: [
       {
-        groceryItemId: '123e4567-e89b-12d3-a456-426614174000',
+        productId: '123e4567-e89b-12d3-a456-426614174000',
         quantity: 2,
       },
     ],

@@ -1,7 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { redisConfig } from '@order-management-api/shared';
 import { AppModule } from './app/app.module';
 
 async function bootstrap() {
@@ -10,7 +9,12 @@ async function bootstrap() {
     {
       transport: Transport.REDIS,
       options: {
-        ...redisConfig.options,
+        host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
+        port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379', 10),
+        password: process.env.REDIS_TRANSPORT_PASSWORD,
+        retryAttempts: 5,
+        retryDelay: 3000,
+        db: parseInt(process.env.REDIS_TRANSPORT_DB || '1', 10),
       },
     },
   );

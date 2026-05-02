@@ -2,10 +2,11 @@ import {Module} from '@nestjs/common';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {LoggerModule} from 'nestjs-pino';
 import {JwtModule} from '@nestjs/jwt';
+import {TypeOrmModule} from '@nestjs/typeorm';
 import {AuthController} from './auth.controller';
 import {AuthService} from './auth.service';
-import {RedisModule, redisConfig, pinoLoggerConfig} from '@order-management-api/shared';
-import {ClientsModule} from '@nestjs/microservices';
+import {RedisModule, pinoLoggerConfig} from '@order-management-api/shared';
+import {User} from '../user/user.entity';
 
 @Module({
   imports: [
@@ -28,13 +29,23 @@ import {ClientsModule} from '@nestjs/microservices';
       }),
       inject: [ConfigService],
     }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        type: 'postgres',
+        host: configService.get<string>('DB_HOST'),
+        port: configService.get<number>('DB_PORT'),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_NAME'),
+        entities: [User],
+        synchronize: configService.get<string>('NODE_ENV') !== 'production',
+        logging: configService.get<string>('NODE_ENV') !== 'production',
+      }),
+      inject: [ConfigService],
+    }),
+    TypeOrmModule.forFeature([User]),
     RedisModule,
-    ClientsModule.register([
-      {
-        name: 'USER_SERVICE',
-        ...redisConfig,
-      },
-    ]),
   ],
   controllers: [AuthController],
   providers: [AuthService],

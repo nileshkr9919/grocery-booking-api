@@ -49,7 +49,7 @@ export class OrderCleanupService {
             this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
               orderId: order.id,
               items: order.items.map(item => ({
-                itemId: item.groceryItemId,
+                itemId: item.productId,
                 quantity: item.quantity,
               })),
             }).pipe(timeout(10000)),

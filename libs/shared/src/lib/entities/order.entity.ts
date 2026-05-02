@@ -54,7 +54,7 @@ export class OrderItem {
   order?: Order;
 
   @Column()
-  groceryItemId!: string;
+  productId!: string;
 
   @Column()
   quantity!: number;

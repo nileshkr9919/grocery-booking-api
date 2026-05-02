@@ -2,30 +2,24 @@ import {initTracing} from '@order-management-api/shared';
 initTracing(process.env['OTEL_SERVICE_NAME'] ?? 'auth-service');
 
 import {NestFactory} from '@nestjs/core';
-import {Transport} from '@nestjs/microservices';
+import {ValidationPipe} from '@nestjs/common';
 import {AppModule} from './app/app.module';
 import {Logger} from 'nestjs-pino';
-import {RpcExceptionFilter} from '@order-management-api/shared';
+import {HttpExceptionFilter} from './app/filters/http-exception.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.createMicroservice(AppModule, {
-    transport: Transport.REDIS,
-    options: {
-      host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-      port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379', 10),
-      password: process.env.REDIS_TRANSPORT_PASSWORD || undefined,
-      db: parseInt(process.env.REDIS_TRANSPORT_DB || '1', 10),
-      retryAttempts: 5,
-      retryDelay: 3000,
-    },
-  });
+  const app = await NestFactory.create(AppModule);
 
+  app.useGlobalPipes(new ValidationPipe({whitelist: true, transform: true}));
+  app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
+
   const logger = app.get(Logger);
   app.useLogger(logger);
-  app.useGlobalFilters(new RpcExceptionFilter());
-  await app.listen();
-  logger.log('Auth Microservice is listening');
+
+  const port = parseInt(process.env['PORT'] ?? '3001', 10);
+  await app.listen(port);
+  logger.log(`Auth Service is listening on port ${port}`);
 }
 
 bootstrap();
