@@ -1,58 +1,45 @@
-import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Get, Post, Delete, Headers, Body } from '@nestjs/common';
 import { CartService } from './cart.service';
-import {
-  MessagePatterns,
-  CartItemDto,
-} from '@order-management-api/shared';
+import { CartItemDto } from '@order-management-api/shared';
 import { v4 as uuidv4 } from 'uuid';
 
-@Controller()
+@Controller('cart')
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
-  @MessagePattern(MessagePatterns.CART_GET)
-  async getCart(@Payload() data: { userId: string }) {
-    return this.cartService.getCart(data.userId);
+  @Get()
+  async getCart(@Headers('x-user-id') userId: string) {
+    return this.cartService.getCart(userId);
   }
 
-  @MessagePattern(MessagePatterns.CART_ADD_ITEM)
+  @Post('items')
   async addItem(
-    @Payload()
-    data: {
-      userId: string;
-      item: CartItemDto;
-    },
+    @Headers('x-user-id') userId: string,
+    @Body() item: CartItemDto,
   ) {
-    return this.cartService.addItem(data.userId, data.item);
+    return this.cartService.addItem(userId, item);
   }
 
-  @MessagePattern(MessagePatterns.CART_REMOVE_ITEM)
+  @Delete('items/:productId')
   async removeItem(
-    @Payload()
-    data: {
-      userId: string;
-      groceryItemId: string;
-    },
+    @Headers('x-user-id') userId: string,
+    @Body('productId') productId: string,
   ) {
-    return this.cartService.removeItem(data.userId, data.groceryItemId);
+    return this.cartService.removeItem(userId, productId);
   }
 
-  @MessagePattern(MessagePatterns.CART_CLEAR)
-  async clearCart(@Payload() data: { userId: string }) {
-    await this.cartService.clearCart(data.userId);
+  @Delete()
+  async clearCart(@Headers('x-user-id') userId: string) {
+    await this.cartService.clearCart(userId);
     return { message: 'Cart cleared' };
   }
 
-  @MessagePattern(MessagePatterns.CART_CHECKOUT)
+  @Post('checkout')
   async checkout(
-    @Payload()
-    data: {
-      userId: string;
-      idempotencyKey?: string;
-    },
+    @Headers('x-user-id') userId: string,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
-    const idempotencyKey = data.idempotencyKey ?? uuidv4();
-    return this.cartService.checkout(data.userId, idempotencyKey);
+    const key = idempotencyKey ?? uuidv4();
+    return this.cartService.checkout(userId, key);
   }
 }

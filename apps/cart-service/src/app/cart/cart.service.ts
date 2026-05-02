@@ -1,10 +1,9 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { Injectable, Logger, Inject, HttpException, HttpStatus } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 import {
   ICacheService,
   Cart,
   CartItemDto,
-  MessagePatterns,
   CheckoutResultDto,
   CACHE_TTL,
 } from '@order-management-api/shared';
@@ -17,8 +16,7 @@ export class CartService {
   constructor(
     @Inject('ICacheService')
     private readonly cacheService: ICacheService,
-    @Inject('ORDER_SERVICE')
-    private readonly orderClient: ClientProxy,
+    private readonly httpService: HttpService,
   ) {}
 
   private cartKey(userId: string): string {
@@ -95,13 +93,14 @@ export class CartService {
     const cart = await this.getCart(userId);
 
     if (cart.items.length === 0) {
-      throw new RpcException('Cart is empty');
+      throw new HttpException('Cart is empty', HttpStatus.BAD_REQUEST);
     }
 
     try {
-      const order = await firstValueFrom(
-        this.orderClient
-          .send(MessagePatterns.ORDER_PROCESS, {
+      const orderServiceUrl = process.env.ORDER_SERVICE_URL || 'http://order-service:3003';
+      const response = await firstValueFrom(
+        this.httpService
+          .post(`${orderServiceUrl}/internal/checkout`, {
             userId,
             items: cart.items.map(item => ({
               productId: item.productId,
@@ -112,19 +111,26 @@ export class CartService {
           .pipe(timeout(10000)),
       );
 
+      const order = response.data;
       await this.clearCart(userId);
 
       return new CheckoutResultDto(
         order,
         `Order created. Proceed to payment: POST /api/orders/${order.id}/pay`,
       );
-    } catch (error) {
+    } catch (error: any) {
       const err = error as Error;
       this.logger.error(
         `Checkout failed for user ${userId}: ${err.message}`,
         err.stack,
       );
-      throw error;
+      if (error.response) {
+        throw new HttpException(
+          error.response.data?.message ?? 'Order creation failed',
+          error.response.status,
+        );
+      }
+      throw new HttpException('Order service unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 }

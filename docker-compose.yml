@@ -181,6 +181,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      ORDER_SERVICE_URL: http://order-service:3003
       OTEL_SERVICE_NAME: cart-service
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
     ports:
@@ -188,6 +189,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+      order-service:
+        condition: service_started
       jaeger:
         condition: service_started
     restart: unless-stopped
