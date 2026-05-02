@@ -1,43 +1,45 @@
-import {Controller} from '@nestjs/common';
-import {MessagePattern, Payload} from '@nestjs/microservices';
+import {Controller, Post, Get, Put, Body, Param, Headers} from '@nestjs/common';
 import {OrderService} from './order.service';
-import {
-  CreateOrderDto,
-  UpdateOrderStatusDto,
-  MessagePatterns,
-} from '@order-management-api/shared';
+import {CreateOrderDto, UpdateOrderStatusDto} from '@order-management-api/shared';
 import {v4 as uuidv4} from 'uuid';
 
-@Controller()
+@Controller('orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
-  @MessagePattern(MessagePatterns.ORDER_PROCESS)
+  @Post()
   async processOrder(
-    @Payload() data: CreateOrderDto & {userId: string; idempotencyKey?: string},
+    @Body() data: CreateOrderDto,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
-    const idempotencyKey = data.idempotencyKey ?? uuidv4();
-    return this.orderService.processOrder(data, idempotencyKey);
+    const key = idempotencyKey ?? uuidv4();
+    return this.orderService.processOrder({...data, userId}, key);
   }
 
-  @MessagePattern(MessagePatterns.USER_LIST_ORDERS)
-  async getUserOrders(@Payload() data: {userId: string}) {
-    return this.orderService.getOrdersByUserId(data.userId);
+  @Get()
+  async getUserOrders(@Headers('x-user-id') userId: string) {
+    return this.orderService.getOrdersByUserId(userId);
   }
 
-  @MessagePattern(MessagePatterns.ORDER_GET)
-  async getOrder(@Payload() data: {orderId: string} | string) {
-    const orderId = typeof data === 'string' ? data : data.orderId;
+  @Get(':id')
+  async getOrder(@Param('id') orderId: string) {
     return this.orderService.getOrderById(orderId);
   }
 
-  @MessagePattern(MessagePatterns.ORDER_UPDATE)
-  async updateOrderStatus(@Payload() data: UpdateOrderStatusDto) {
-    return this.orderService.updateOrderStatus(data.orderId, data.status);
+  @Put(':id')
+  async updateOrderStatus(
+    @Param('id') orderId: string,
+    @Body() data: UpdateOrderStatusDto,
+  ) {
+    return this.orderService.updateOrderStatus(orderId, data.status);
   }
 
-  @MessagePattern(MessagePatterns.ORDER_PAY)
-  async payOrder(@Payload() data: {orderId: string; userId: string}) {
-    return this.orderService.pay(data.orderId, data.userId);
+  @Post(':id/pay')
+  async payOrder(
+    @Param('id') orderId: string,
+    @Headers('x-user-id') userId: string,
+  ) {
+    return this.orderService.pay(orderId, userId);
   }
 }

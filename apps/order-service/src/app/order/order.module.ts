@@ -3,6 +3,7 @@ import {LoggerModule} from 'nestjs-pino';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import {ConfigModule, ConfigService} from '@nestjs/config';
 import {ScheduleModule} from '@nestjs/schedule';
+import {HttpModule} from '@nestjs/axios';
 import {OrderController} from './order.controller';
 import {OrderService} from './order.service';
 import {OrderSaga} from './sagas/order.saga';
@@ -17,7 +18,6 @@ import {
   SagaRedisStateService,
   StubPaymentProvider,
 } from '@order-management-api/shared';
-import {ClientsModule, Transport} from '@nestjs/microservices';
 
 @Module({
   imports: [
@@ -42,20 +42,7 @@ import {ClientsModule, Transport} from '@nestjs/microservices';
       inject: [ConfigService],
     }),
     TypeOrmModule.forFeature([Order, OrderItem]),
-    ClientsModule.register([
-      {
-        name: 'INVENTORY_SERVICE',
-        transport: Transport.REDIS,
-        options: {
-          host: process.env.REDIS_TRANSPORT_HOST || 'localhost',
-          port: parseInt(process.env.REDIS_TRANSPORT_PORT || '6379', 10),
-          password: process.env.REDIS_TRANSPORT_PASSWORD,
-          retryAttempts: 5,
-          retryDelay: 3000,
-          db: parseInt(process.env.REDIS_TRANSPORT_DB || '1', 10),
-        },
-      },
-    ]),
+    HttpModule,
     RedisModule,
     MetricsModule,
   ],

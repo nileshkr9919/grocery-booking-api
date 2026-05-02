@@ -1,5 +1,5 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import { Injectable } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
 import {
   BaseSaga,
   SagaDefinition,
@@ -7,7 +7,6 @@ import {
   SagaState,
 } from '@saga/core';
 import {
-  MessagePatterns,
   OrderSagaData,
   OrderStatus,
   SagaRedisStateService,
@@ -17,8 +16,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 @Injectable()
 export class OrderSaga extends BaseSaga<OrderSagaData> {
   constructor(
-    @Inject('INVENTORY_SERVICE')
-    private readonly inventoryClient: ClientProxy,
+    private readonly httpService: HttpService,
     private readonly sagaStateService: SagaRedisStateService,
   ) {
     super('ORDER_SAGA', { ttlSeconds: 86400 });
@@ -51,14 +49,15 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
             this.logger.debug(
               `Reserving inventory for order ${sagaData.orderId}`,
             );
+            const catalogUrl = process.env.CATALOG_SERVICE_URL || 'http://catalog-service:3002';
             const inventoryResult = await firstValueFrom(
-              this.inventoryClient.send(MessagePatterns.INVENTORY_RESERVE, {
+              this.httpService.post(`${catalogUrl}/internal/inventory/reserve`, {
                 orderId: sagaData.orderId,
                 items: sagaData.items,
               }).pipe(timeout(10000)),
             );
 
-            if (!inventoryResult) {
+            if (!inventoryResult.data?.success) {
               throw new Error('Inventory reservation failed');
             }
 
@@ -71,8 +70,9 @@ export class OrderSaga extends BaseSaga<OrderSagaData> {
             this.logger.debug(
               `Releasing inventory for order ${sagaData.orderId}`,
             );
+            const catalogUrl = process.env.CATALOG_SERVICE_URL || 'http://catalog-service:3002';
             await firstValueFrom(
-              this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
+              this.httpService.post(`${catalogUrl}/internal/inventory/release`, {
                 orderId: sagaData.orderId,
                 items: sagaData.items,
               }).pipe(timeout(10000)),

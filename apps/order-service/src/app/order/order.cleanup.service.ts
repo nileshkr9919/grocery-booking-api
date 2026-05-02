@@ -1,13 +1,9 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
-import { ClientProxy } from '@nestjs/microservices';
-import {
-  Order,
-  OrderStatus,
-  MessagePatterns,
-} from '@order-management-api/shared';
+import { HttpService } from '@nestjs/axios';
+import { Order, OrderStatus } from '@order-management-api/shared';
 import { firstValueFrom, timeout } from 'rxjs';
 
 @Injectable()
@@ -17,8 +13,7 @@ export class OrderCleanupService {
   constructor(
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    @Inject('INVENTORY_SERVICE')
-    private readonly inventoryClient: ClientProxy,
+    private readonly httpService: HttpService,
   ) {}
 
   @Cron('*/5 * * * *')
@@ -45,11 +40,12 @@ export class OrderCleanupService {
       for (const order of unpaidOrders) {
         try {
           // Release inventory
+          const catalogUrl = process.env.CATALOG_SERVICE_URL || 'http://catalog-service:3002';
           await firstValueFrom(
-            this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
+            this.httpService.post(`${catalogUrl}/internal/inventory/release`, {
               orderId: order.id,
               items: order.items.map(item => ({
-                itemId: item.productId,
+                productId: item.productId,
                 quantity: item.quantity,
               })),
             }).pipe(timeout(10000)),

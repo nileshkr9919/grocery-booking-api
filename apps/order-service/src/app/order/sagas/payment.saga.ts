@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import { HttpService } from '@nestjs/axios';
 import {
   BaseSaga,
   SagaDefinition,
@@ -7,7 +7,6 @@ import {
   SagaState,
 } from '@saga/core';
 import {
-  MessagePatterns,
   OrderStatus,
   SagaRedisStateService,
   IPaymentProvider,
@@ -25,8 +24,7 @@ export interface PaymentSagaData {
 @Injectable()
 export class PaymentSaga extends BaseSaga<PaymentSagaData> {
   constructor(
-    @Inject('INVENTORY_SERVICE')
-    private readonly inventoryClient: ClientProxy,
+    private readonly httpService: HttpService,
     private readonly sagaStateService: SagaRedisStateService,
     @Inject('PAYMENT_PROVIDER')
     private readonly paymentProvider: IPaymentProvider,
@@ -77,8 +75,9 @@ export class PaymentSaga extends BaseSaga<PaymentSagaData> {
             this.logger.debug(
               `Releasing inventory for order ${sagaData.orderId} due to payment failure`,
             );
+            const catalogUrl = process.env.CATALOG_SERVICE_URL || 'http://catalog-service:3002';
             await firstValueFrom(
-              this.inventoryClient.send(MessagePatterns.INVENTORY_RELEASE, {
+              this.httpService.post(`${catalogUrl}/internal/inventory/release`, {
                 orderId: sagaData.orderId,
                 items: sagaData.items,
               }).pipe(timeout(10000)),
