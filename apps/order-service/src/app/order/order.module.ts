@@ -18,6 +18,14 @@ import {
   SagaRedisStateService,
   StubPaymentProvider,
 } from '@order-management-api/shared';
+import {OrderDeliveryAddress} from './entities/order-delivery-address.entity';
+import {OrderEvent} from './entities/order-event.entity';
+import {Delivery} from './entities/delivery.entity';
+import {Return} from './entities/return.entity';
+import {ReturnItem} from './entities/return-item.entity';
+import {Refund} from './entities/refund.entity';
+import {Coupon} from './entities/coupon.entity';
+import {OrderCoupon} from './entities/order-coupon.entity';
 
 @Module({
   imports: [
@@ -35,13 +43,35 @@ import {
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        entities: [Order, OrderItem],
+        entities: [
+          Order,
+          OrderItem,
+          OrderDeliveryAddress,
+          OrderEvent,
+          Delivery,
+          Return,
+          ReturnItem,
+          Refund,
+          Coupon,
+          OrderCoupon,
+        ],
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
         logging: configService.get<string>('NODE_ENV') !== 'production',
       }),
       inject: [ConfigService],
     }),
-    TypeOrmModule.forFeature([Order, OrderItem]),
+    TypeOrmModule.forFeature([
+      Order,
+      OrderItem,
+      OrderDeliveryAddress,
+      OrderEvent,
+      Delivery,
+      Return,
+      ReturnItem,
+      Refund,
+      Coupon,
+      OrderCoupon,
+    ]),
     HttpModule,
     RedisModule,
     MetricsModule,
