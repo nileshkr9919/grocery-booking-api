@@ -4,21 +4,32 @@ import {
   IsNumber,
   IsEnum,
   IsDate,
+  IsOptional,
+  IsString,
   ValidateNested,
   Min,
 } from 'class-validator';
 import {Type} from 'class-transformer';
-import {OrderStatus} from '../enums/order-status.enum';
+import {OrderStatus, OrderItemStatus} from '../enums';
 import {OrderItem} from '../entities/order.entity';
 import {ApiProperty} from '@nestjs/swagger';
 
 export class CreateOrderItemDto {
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
-    description: 'Grocery item ID',
+    description: 'Product ID',
   })
   @IsUUID()
   productId!: string;
+
+  @ApiProperty({
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    description: 'Optional variant ID',
+    required: false,
+  })
+  @IsUUID()
+  @IsOptional()
+  variantId?: string;
 
   @ApiProperty({example: 2, description: 'Quantity of the item', minimum: 1})
   @IsNumber()
@@ -41,6 +52,22 @@ export class CreateOrderDto {
   @ValidateNested({each: true})
   @Type(() => CreateOrderItemDto)
   items!: CreateOrderItemDto[];
+
+  @ApiProperty({
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    description: 'Delivery address ID',
+  })
+  @IsUUID()
+  addressId!: string;
+
+  @ApiProperty({
+    example: 'SAVE20',
+    description: 'Optional coupon code',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  couponCode?: string;
 }
 
 export class UpdateOrderStatusDto {
@@ -81,10 +108,34 @@ export class OrderResponseDto {
   @Type(() => OrderItem)
   items!: OrderItem[];
 
-  @ApiProperty({example: 21.98, description: 'Total order amount', minimum: 0})
+  @ApiProperty({example: 100.00, description: 'Subtotal before discounts', minimum: 0})
+  @IsNumber()
+  @Min(0)
+  subtotalAmount!: number;
+
+  @ApiProperty({example: 10.00, description: 'Discount amount', minimum: 0})
+  @IsNumber()
+  @Min(0)
+  discountAmount!: number;
+
+  @ApiProperty({example: 9.00, description: 'Tax amount', minimum: 0})
+  @IsNumber()
+  @Min(0)
+  taxAmount!: number;
+
+  @ApiProperty({example: 5.00, description: 'Delivery charges', minimum: 0})
+  @IsNumber()
+  @Min(0)
+  deliveryAmount!: number;
+
+  @ApiProperty({example: 104.00, description: 'Total order amount', minimum: 0})
   @IsNumber()
   @Min(0)
   totalAmount!: number;
+
+  @ApiProperty({example: 'INR', description: 'Currency code'})
+  @IsString()
+  currency!: string;
 
   @ApiProperty({
     enum: OrderStatus,
@@ -93,6 +144,49 @@ export class OrderResponseDto {
   })
   @IsEnum(OrderStatus)
   status!: OrderStatus;
+
+  @ApiProperty({
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    description: 'Idempotency key',
+  })
+  @IsUUID()
+  idempotencyKey!: string;
+
+  @ApiProperty({
+    example: '123e4567-e89b-12d3-a456-426614174000',
+    description: 'Delivery address ID',
+    required: false,
+  })
+  @IsUUID()
+  @IsOptional()
+  deliveryAddressId?: string;
+
+  @ApiProperty({
+    example: 'SAVE20',
+    description: 'Applied coupon code',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  couponCode?: string;
+
+  @ApiProperty({
+    example: '2024-04-15T12:00:00Z',
+    description: 'Estimated delivery date',
+    required: false,
+  })
+  @IsDate()
+  @IsOptional()
+  estimatedDeliveryAt?: Date;
+
+  @ApiProperty({
+    example: '2024-04-15T12:00:00Z',
+    description: 'Actual delivery date',
+    required: false,
+  })
+  @IsDate()
+  @IsOptional()
+  deliveredAt?: Date;
 
   @ApiProperty({
     example: '2024-04-15T12:00:00Z',
@@ -107,4 +201,11 @@ export class OrderResponseDto {
   })
   @IsDate()
   updatedAt!: Date;
+
+  @ApiProperty({
+    example: 1,
+    description: 'Version for optimistic concurrency control',
+  })
+  @IsNumber()
+  version!: number;
 }

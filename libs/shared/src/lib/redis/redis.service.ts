@@ -72,4 +72,8 @@ export class RedisService {
     } while (cursor !== '0');
     return keys;
   }
+
+  async publish(channel: string, message: string): Promise<number> {
+    return this.redisClient.publish(channel, message);
+  }
 }
