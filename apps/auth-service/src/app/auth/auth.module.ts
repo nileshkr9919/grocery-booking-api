@@ -6,7 +6,10 @@ import {TypeOrmModule} from '@nestjs/typeorm';
 import {AuthController} from './auth.controller';
 import {AuthService} from './auth.service';
 import {RedisModule, pinoLoggerConfig} from '@order-management-api/shared';
-import {User} from '../user/user.entity';
+import { Address } from '../user/address.entity';
+import { OtpRecord } from '../user/otp-record.entity';
+import { Session } from '../user/session.entity';
+import { User } from '../user/user.entity';
 
 @Module({
   imports: [
@@ -38,13 +41,13 @@ import {User} from '../user/user.entity';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        entities: [User],
+        entities: [User, Address, Session, OtpRecord],
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
         logging: configService.get<string>('NODE_ENV') !== 'production',
       }),
       inject: [ConfigService],
     }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, Address, Session, OtpRecord]),
     RedisModule,
   ],
   controllers: [AuthController],
